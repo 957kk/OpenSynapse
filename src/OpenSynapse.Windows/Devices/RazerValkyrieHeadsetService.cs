@@ -30,8 +30,10 @@ public sealed partial class RazerValkyrieHeadsetService : IAsyncDisposable
     public RazerValkyrieHeadsetService(
         ushort productId,
         string devicePath,
-        Action<string>? diagnostic = null)
-        : this(new RazerHeadsetHidTransport(devicePath, diagnostic), productId, diagnostic)
+        Action<string>? diagnostic = null,
+        TimeSpan? responseTimeout = null)
+        : this(new RazerHeadsetHidTransport(
+            devicePath, diagnostic, responseTimeout: responseTimeout), productId, diagnostic)
     {
         // Separate from the transport's per-command gate: an EQ edit spans several commands.
         _eqGate = RazerFeatureTransport.EndpointGate($"AudioValkyrie EQ:{devicePath}");

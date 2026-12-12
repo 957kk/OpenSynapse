@@ -5401,4 +5401,16 @@ Les modifications de macro non enregistrées seront perdues.</value></data>
   <data name="PeripheralFirmwareEndConfirm" xml:space="preserve"><value>Outil terminé — vérifier</value></data>
   <data name="Help_getting_started_first_launch_Note1" xml:space="preserve"><value>Les paramètres et journaux locaux se trouvent dans %LOCALAPPDATA%\A1mAssist\OpenSynapse. Les mises à jour de l’application et du micrologiciel sont distinctes. Les périphériques pris en charge peuvent être vérifiés ici ; le micrologiciel est téléchargé et installé par l’outil officiel. Les comptes Razer et la synchronisation cloud ne sont pas proposés.</value></data>
   <data name="Help_devices_overview_Faq3A" xml:space="preserve"><value>Le panneau du micrologiciel de l’appareil affiche les versions officielles, notes de version et étapes disponibles. OpenSynapse télécharge et vérifie l’outil officiel, puis le lance pour effectuer la mise à jour. Terminez ensuite la maintenance et vérifiez à nouveau la version de l’appareil. Les mises à jour BIOS/EC des Blade ont leur propre procédure ; la mise à jour dans les paramètres concerne OpenSynapse lui-même.</value></data>
+  <data name="HeadsetAudioSwitchTitle" xml:space="preserve"><value>Changer la sortie audio avec le casque</value></data>
+  <data name="HeadsetAudioSwitchDescription" xml:space="preserve"><value>Un casque Razer sans fil compatible devient la sortie audio par défaut lorsqu'il s'allume ; le périphérique sélectionné est restauré lorsqu'il s'éteint. La détection utilise la liaison radio et fonctionne pendant l'exécution d'OpenSynapse.</value></data>
+  <data name="HeadsetAudioFallbackLabel" xml:space="preserve"><value>Périphérique de lecture lorsque le casque est éteint</value></data>
+  <data name="HeadsetAudioSwitchStatusOff" xml:space="preserve"><value>Désactivé</value></data>
+  <data name="HeadsetAudioSwitchStatusNeedsDevice" xml:space="preserve"><value>Sélectionnez le périphérique de lecture à utiliser lorsque le casque est éteint.</value></data>
+  <data name="HeadsetAudioSwitchStatusNoHeadset" xml:space="preserve"><value>Aucun casque Razer sans fil compatible n'est connecté pour le moment.</value></data>
+  <data name="HeadsetAudioSwitchStatusReady" xml:space="preserve"><value>Casque : {0} · Secours : {1}</value></data>
+  <data name="ThxPresetEsportsFormat" xml:space="preserve"><value>{0} · Mode eSports THX</value></data>
+  <data name="RazerHeadsetThxPresetSearch/PlaceholderText" xml:space="preserve"><value>Rechercher par nom, initiales ou orthographe</value></data>
+  <data name="TaskbarStatusOffline" xml:space="preserve"><value>off</value></data>
+  <data name="RazerHeadsetThxPresetNoResults" xml:space="preserve"><value>Aucun préréglage correspondant</value></data>
+  <data name="RazerHeadsetThxPresetTitle" xml:space="preserve"><value>Préréglage</value></data>
 </root>

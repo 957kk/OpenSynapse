@@ -8,7 +8,7 @@ public static class TaskbarStatusPolicy
         enabled && snapshot.Batteries.Count > 0;
 
     public static string FormatBattery(int? percent) =>
-        percent is { } value ? $"{value}%" : string.Empty;
+        percent is int value && value >= 0 ? $"{value}%" : string.Empty;
 
     public static string FormatDescription(
         TaskbarStatusSnapshot snapshot,
@@ -22,7 +22,9 @@ public static class TaskbarStatusPolicy
             {
                 entry.Add(battery.Name.Trim());
             }
-            var percent = FormatBattery(battery.Percent);
+            var percent = battery.IsOnline
+                ? FormatBattery(battery.Percent)
+                : snapshot.OfflineText;
             if (percent.Length > 0) entry.Add(percent);
             if (!string.IsNullOrWhiteSpace(chargingText)) entry.Add(chargingText.Trim());
             parts.Add(string.Join(" · ", entry));
@@ -39,9 +41,19 @@ public static class TaskbarStatusPolicy
         if (preferences.Count == 0)
         {
             var lowest = batteries
+                .Where(item => item.IsOnline)
                 .OrderBy(item => item.Percent)
                 .ThenBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)
                 .FirstOrDefault();
+            if (lowest.Key is null)
+            {
+                // No online device: keep the last known offline row so the strip
+                // can show it grayed instead of disappearing.
+                lowest = batteries
+                    .OrderBy(item => item.Percent)
+                    .ThenBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)
+                    .FirstOrDefault();
+            }
             return lowest.Key is null ? [] : [lowest];
         }
 
@@ -65,6 +77,7 @@ public static class TaskbarStatusPolicy
 
     public static bool SameContent(TaskbarStatusSnapshot left, TaskbarStatusSnapshot right)
     {
+        if (!StringComparer.Ordinal.Equals(left.OfflineText, right.OfflineText)) return false;
         if (left.Batteries.Count != right.Batteries.Count) return false;
         for (var index = 0; index < left.Batteries.Count; index++)
         {

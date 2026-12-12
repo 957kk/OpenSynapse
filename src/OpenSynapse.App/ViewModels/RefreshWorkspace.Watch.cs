@@ -140,12 +140,14 @@ public sealed partial class RefreshWorkspace
                 // live numbers such as fan speed, so they still need a periodic read.
                 // Calibration recovery has its own slow, page-independent pass below.
                 await RestorePendingLightingAsync(cancellationToken);
-                if (active)
-                {
-                    await _pollHeadsetPower(cancellationToken);
-                }
                 await RefreshDeviceReadoutsAsync(cancellationToken);
                 await _razerHid.KeepAliveDriverModeAsync(cancellationToken);
+            }
+            // Also sample on passes that refreshed devices: a startup recovery or a
+            // hot-plug refresh used to starve this poll and delay the audio switch.
+            if (active)
+            {
+                await _pollHeadsetPower(cancellationToken);
             }
             await MaintainSurfaceCalibrationsAsync(cancellationToken);
             var linkedDeviceReturned = await _razerHid.RefreshLinkedDevicesAsync(cancellationToken);
@@ -208,6 +210,54 @@ public sealed partial class RefreshWorkspace
         }
 
         return completion.Task;
+    }
+
+    /// <summary>
+    /// Samples the headset radio link while the window is hidden in the tray.
+    /// The device watch loop drops its headset poll when the window is not active
+    /// and falls back to a 10 s interval, which is too slow for the audio switch.
+    /// Both loops share the same gate, so only one read reaches the device.
+    /// </summary>
+    public async Task RunHeadsetAudioSwitchLoopAsync(CancellationToken cancellationToken)
+    {
+        if (_audioSwitchEnabled is null)
+        {
+            return;
+        }
+
+        try
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(500));
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                // Run on the same 500 ms cadence whether the window is visible or
+                // hidden; the shared gate drops a sample when the watch loop already
+                // polled, so the two loops never read the device at the same time.
+                if (!IsDisplayAvailable ||
+                    _razerHid.IsDeviceIoPaused ||
+                    !_audioSwitchEnabled())
+                {
+                    continue;
+                }
+
+                try
+                {
+                    await RunOnUiAsync(() => _pollHeadsetPower(cancellationToken));
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception exception)
+                {
+                    _diagnosticLog.TryWrite("headset-audio-switch",
+                        $"power poll failed: {exception.Message}");
+                }
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
     }
 
     public async Task RunBladeTouchpadWatchLoopAsync(CancellationToken cancellationToken)

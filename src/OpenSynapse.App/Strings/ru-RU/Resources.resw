@@ -10968,4 +10968,16 @@
   <data name="PeripheralFirmwareEndConfirm" xml:space="preserve"><value>Программа завершена — проверить</value></data>
   <data name="Help_getting_started_first_launch_Note1" xml:space="preserve"><value>Локальные настройки и журналы хранятся в %LOCALAPPDATA%\A1mAssist\OpenSynapse. Обновления приложения и прошивки устройства выполняются отдельно. Здесь можно проверить и загрузить прошивку поддерживаемых периферийных устройств; запись выполняет официальная программа. Учётные записи Razer и облачная синхронизация не предоставляются.</value></data>
   <data name="Help_devices_overview_Faq3A" xml:space="preserve"><value>Панель прошивки устройства показывает доступные официальные версии, изменения и порядок обновления. OpenSynapse загружает и проверяет официальную программу, затем запускает её для обновления. После её завершения завершите обслуживание и снова проверьте версию устройства. Для BIOS/EC ноутбуков Blade используется отдельный процесс; обновление в настройках обновляет само приложение OpenSynapse.</value></data>
+  <data name="HeadsetAudioSwitchTitle" xml:space="preserve"><value>Переключать воспроизведение вместе с гарнитурой</value></data>
+  <data name="HeadsetAudioSwitchDescription" xml:space="preserve"><value>При включении поддерживаемой беспроводной гарнитуры Razer она становится устройством воспроизведения по умолчанию, а при выключении восстанавливается выбранное устройство. Состояние определяется по радиоканалу и только пока OpenSynapse запущен.</value></data>
+  <data name="HeadsetAudioFallbackLabel" xml:space="preserve"><value>Устройство воспроизведения при выключенной гарнитуре</value></data>
+  <data name="HeadsetAudioSwitchStatusOff" xml:space="preserve"><value>Выкл.</value></data>
+  <data name="HeadsetAudioSwitchStatusNeedsDevice" xml:space="preserve"><value>Выберите устройство воспроизведения на время, пока гарнитура выключена.</value></data>
+  <data name="HeadsetAudioSwitchStatusNoHeadset" xml:space="preserve"><value>Поддерживаемая беспроводная гарнитура Razer сейчас не подключена.</value></data>
+  <data name="HeadsetAudioSwitchStatusReady" xml:space="preserve"><value>Гарнитура: {0} · Резервное: {1}</value></data>
+  <data name="ThxPresetEsportsFormat" xml:space="preserve"><value>{0} · Режим THX eSports</value></data>
+  <data name="RazerHeadsetThxPresetSearch/PlaceholderText" xml:space="preserve"><value>Поиск по названию, инициалам или написанию</value></data>
+  <data name="TaskbarStatusOffline" xml:space="preserve"><value>выкл.</value></data>
+  <data name="RazerHeadsetThxPresetNoResults" xml:space="preserve"><value>Нет подходящих пресетов</value></data>
+  <data name="RazerHeadsetThxPresetTitle" xml:space="preserve"><value>Пресет</value></data>
 </root>

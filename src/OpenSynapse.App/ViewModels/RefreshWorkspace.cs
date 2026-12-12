@@ -39,6 +39,7 @@ public sealed partial class RefreshWorkspace : INotifyPropertyChanged
     private readonly LightingWorkspace _lighting;
     private readonly RazerHidWorkspace _razerHid;
     private readonly UsbAccessoriesWorkspace? _accessories;
+    private readonly Func<bool>? _audioSwitchEnabled;
     private readonly TelemetryWorkspace _telemetry;
     private readonly ProfilesWorkspace _profiles;
     private readonly FirmwareWorkspace _firmware;
@@ -133,7 +134,8 @@ public sealed partial class RefreshWorkspace : INotifyPropertyChanged
         Func<DeviceApplicationRuleDocument>? rulesDocument = null,
         Action? rulesChanged = null,
         bool liteMode = false,
-        UsbAccessoriesWorkspace? accessories = null)
+        UsbAccessoriesWorkspace? accessories = null,
+        Func<bool>? audioSwitchEnabled = null)
     {
         _discovery = discovery;
         _deviceTelemetryReader = deviceTelemetryReader;
@@ -158,6 +160,7 @@ public sealed partial class RefreshWorkspace : INotifyPropertyChanged
         _lighting = lighting;
         _razerHid = razerHid;
         _accessories = accessories;
+        _audioSwitchEnabled = audioSwitchEnabled;
         _telemetry = telemetry;
         _profiles = profiles;
         _firmware = firmware;

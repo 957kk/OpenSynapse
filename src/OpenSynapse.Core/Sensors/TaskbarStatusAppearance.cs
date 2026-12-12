@@ -22,6 +22,8 @@ public sealed record TaskbarStatusAppearance
     public uint ResolveTextColor(bool dark) => ParseColor(TextColor) ?? (dark ? 0xFFFFFFu : 0x010101u);
     public uint ResolveAccentColor(bool dark) => ParseColor(AccentColor) ?? (dark ? 0x44D62Cu : 0x1B5E20u);
     public uint ResolveChargingColor(bool dark = true) => ParseColor(AccentColor) ?? (dark ? 0x44D62Cu : 0x1B5E20u);
+    public uint ResolveOfflineColor(bool dark) => dark ? 0x8C8C8Cu : 0x6E6E6Eu;
+    public uint ResolveOfflineBackground(bool dark) => dark ? 0x2C2C2Cu : 0xE4E4E4u;
 
     public uint ResolveAccentBackground(bool dark)
     {

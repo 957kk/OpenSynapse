@@ -5,7 +5,9 @@ public readonly record struct TaskbarBatteryStatus(
     int Percent,
     bool? IsCharging,
     string Icon,
-    string Name);
+    string Name,
+    bool IsOnline = true);
 
 public readonly record struct TaskbarStatusSnapshot(
-    IReadOnlyList<TaskbarBatteryStatus> Batteries);
+    IReadOnlyList<TaskbarBatteryStatus> Batteries,
+    string OfflineText = "off");

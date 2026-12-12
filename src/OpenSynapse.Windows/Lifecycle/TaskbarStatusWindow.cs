@@ -12,6 +12,7 @@ public sealed partial class TaskbarStatusWindow : IDisposable
 {
     private const uint HostTimerId = 1;
     private const uint HostTimerInterval = 250;
+    private const uint ClickFeedbackTimerId = 0x51;
     private const int BaseWidthDip = 64;
     private const int MaximumWidthDip = 240;
     private const int TargetHeightDip = 30;
@@ -77,6 +78,8 @@ public sealed partial class TaskbarStatusWindow : IDisposable
     private bool _contentAvailable;
     private bool _clickEnabled;
     private IntPtr _pressedWindow;
+    private IntPtr _clickFeedbackWindow;
+    private long _clickFeedbackUntil;
     private bool _disposed;
 
     public TaskbarStatusWindow(Action<string>? log = null, Action? showRequested = null)

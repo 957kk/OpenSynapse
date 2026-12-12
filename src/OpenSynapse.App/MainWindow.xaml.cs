@@ -198,6 +198,25 @@ public sealed partial class MainWindow : Window
 
     internal void RequestActivation() => _dispatcherQueue.TryEnqueue(RestoreAndActivate);
 
+    /// <summary>
+    /// The taskbar strip is a toggle: the first click opens the window, a second
+    /// click hides it again so the user can dismiss the app without moving the
+    /// mouse to the title bar.
+    /// </summary>
+    internal void ToggleMainWindow() => _dispatcherQueue.TryEnqueue(() =>
+    {
+        // The strip is a toggle: visible means the next click hides it. The
+        // window can lose foreground focus to Explorer when the strip is
+        // clicked, so foreground state cannot decide this.
+        if (IsMainWindowVisible)
+        {
+            AppWindow.Hide();
+            return;
+        }
+
+        RestoreAndActivate();
+    });
+
     internal void EnableTrayLifecycle() => _trayLifecycleEnabled = true;
 
     internal void DisableTrayLifecycle() => _dispatcherQueue.TryEnqueue(() =>
@@ -499,6 +518,9 @@ public sealed partial class MainWindow : Window
             _ = ObserveBackgroundLoopAsync(
                 () => _viewModel.Refresh.RunBladeTouchpadWatchLoopAsync(_lifetime.Token),
                 AppStrings.Text("Text_19D052FF"));
+            _ = ObserveBackgroundLoopAsync(
+                () => _viewModel.Refresh.RunHeadsetAudioSwitchLoopAsync(_lifetime.Token),
+                AppStrings.Text("HeadsetAudioSwitchTitle"));
             _viewModel.FullscreenPolling.Start(_lifetime.Token);
             LaunchStatusText.Text = AppStrings.Text("Text_470691B2");
             SetLaunchProgress(3, 95);

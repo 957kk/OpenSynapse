@@ -11,6 +11,7 @@ using OpenSynapse.Core.Devices;
 using OpenSynapse.Core.Displays;
 using OpenSynapse.Core.Profiles;
 using OpenSynapse.Core.Sensors;
+using OpenSynapse.Core.Storage;
 using OpenSynapse.Windows.Input;
 using OpenSynapse.Windows.Lighting;
 using OpenSynapse.Windows.Lifecycle;
@@ -69,7 +70,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IAsyncDispos
         IMacroInputSink? macroInputSink = null,
         MachineSettingsStore? machineSettingsStore = null,
         bool liteMode = false,
-        Action<bool, bool>? persistStartup = null)
+        Action<bool, bool>? persistStartup = null,
+        AppBehaviorSettings? behaviorSettings = null)
     {
         ProfileSettingsRegistration.EnsureRegistered();
         IsLiteMode = liteMode;
@@ -78,6 +80,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IAsyncDispos
         _machineSettingsStore = machineSettingsStore ?? new MachineSettingsStore();
         _powerSourceProvider = powerSourceProvider ?? UnknownPowerSourceProvider.Instance;
         _diagnosticLog = diagnosticLog ?? new LocalDiagnosticLog();
+        AudioSwitch = new HeadsetAudioSwitchCoordinator(behaviorSettings, _diagnosticLog);
         CoolingPad = new RazerCoolingPadViewModel(
             cancellationToken => RazerCoolingPadService.ConnectAsync(
                 message => _diagnosticLog.TryWrite("cooling-pad", message), cancellationToken),
@@ -294,7 +297,9 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IAsyncDispos
                 RefreshDeviceSelectorItems();
                 RefreshDeviceOverviewVisibility();
             },
-            performanceMonitor);
+            performanceMonitor,
+            () => behaviorSettings?.HeadsetAudioSwitchEnabled == true);
+        Accessories.HeadsetPowerObserved += AudioSwitch.Observe;
         Accessories.PropertyChanged += (_, _) => OnPropertyChanged(nameof(Accessories));
         Diagnostics = new DiagnosticsWorkspace(
             RazerHid,
@@ -348,7 +353,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IAsyncDispos
             OnPropertyChanged,
             ApplyAllBleProfilesAsync,
             (power, token) => AccessoryProfileReplay.ApplyAsync(this, _diagnosticLog, power, token),
-            liteMode: liteMode, accessories: Accessories);
+            liteMode: liteMode, accessories: Accessories,
+            audioSwitchEnabled: () => behaviorSettings?.HeadsetAudioSwitchEnabled == true);
         Accessories.HeadsetRuleProfileName = connection => Refresh.GetDeviceProfileName(
             new DeviceBindingKey(0x1532, connection.ProductId, connection.DevicePath));
         Refresh.StudioLightingActive = () => StudioLightingActive?.Invoke() == true ||
@@ -410,6 +416,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IAsyncDispos
     public CpuCurveWorkspace CpuCurve { get; }
     public CpuPowerLimitWorkspace CpuPower { get; }
     public UsbAccessoriesWorkspace Accessories { get; }
+    internal HeadsetAudioSwitchCoordinator AudioSwitch { get; }
     public ThxAudioViewModel ThxAudio { get; }
     public MacroWorkspace Macros { get; }
     internal void SetSessionLocked(bool locked) => Refresh.SetSessionLocked(locked);

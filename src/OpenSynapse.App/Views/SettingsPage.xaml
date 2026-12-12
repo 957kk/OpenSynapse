@@ -67,6 +67,22 @@
                     <ToggleSwitch local:Localized.Uid="A11yEnableAdvancedFeatures" x:Name="AdvancedFeaturesToggle" Grid.Column="1" Toggled="AdvancedFeaturesToggled" OnContent="" OffContent="" MinWidth="44" VerticalAlignment="Center" />
                   </Grid>
                 </Border>
+                <Border x:Name="HeadsetAudioSwitchCard" Style="{StaticResource CardStyle}" Padding="16" Tag="SettingsGroupAdvanced">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel Spacing="8">
+                      <TextBlock local:Localized.Uid="HeadsetAudioSwitchTitle" FontSize="18" FontFamily="{StaticResource AppFontSemiBoldFamily}" FontWeight="SemiBold" />
+                      <TextBlock local:Localized.Uid="HeadsetAudioSwitchDescription" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" />
+                      <ComboBox x:Name="HeadsetAudioFallbackPicker" local:Localized.Uid="HeadsetAudioFallbackLabel"
+                                HorizontalAlignment="Stretch" DisplayMemberPath="Name" SelectedValuePath="Id"
+                                SelectionChanged="HeadsetAudioFallbackChanged"
+                                AutomationProperties.AutomationId="HeadsetAudioFallbackPicker" />
+                      <TextBlock x:Name="HeadsetAudioSwitchStatusText" Style="{StaticResource MetricLabelStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ToggleSwitch x:Name="HeadsetAudioSwitchToggle" Grid.Column="1" Toggled="HeadsetAudioSwitchToggled"
+                                  OnContent="" OffContent="" MinWidth="44" VerticalAlignment="Top"
+                                  AutomationProperties.AutomationId="HeadsetAudioSwitchToggle" />
+                  </Grid>
+                </Border>
                 <Border x:Name="BladePerformanceCompatibilityCard" Style="{StaticResource CardStyle}" Padding="16"
                         Visibility="{Binding Blade.PerformanceCompatibilityVisibility, FallbackValue=Collapsed}" Tag="SettingsGroupAdvanced">
                   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">

@@ -86,6 +86,15 @@ public sealed class AppBehaviorSettings
         set => _ambientCaptureRegion = value.Clamp();
     }
     public HashSet<int>? RefreshRateCycleHertz { get; set; }
+    /// <summary>
+    /// Opt-in: make a supported Razer wireless headset the default playback device
+    /// while it is powered on, and restore the selected device when it powers off.
+    /// Off by default; the switch uses the same Core Audio policy API as the
+    /// existing playback-cycle action.
+    /// </summary>
+    public bool HeadsetAudioSwitchEnabled { get; set; }
+    public string? HeadsetAudioSwitchFallbackEndpointId { get; set; }
+    public string? HeadsetAudioSwitchFallbackEndpointName { get; set; }
     public string? HueBridgeHost { get; set; }
     public string? HueAppKey { get; set; }
 

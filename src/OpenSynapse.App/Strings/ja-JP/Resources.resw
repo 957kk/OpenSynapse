@@ -5422,4 +5422,16 @@
   <data name="PeripheralFirmwareEndConfirm" xml:space="preserve"><value>ツール終了を確認して再検出</value></data>
   <data name="Help_getting_started_first_launch_Note1" xml:space="preserve"><value>ローカル設定とログは %LOCALAPPDATA%\A1mAssist\OpenSynapse に保存されます。アプリとデバイスのファームウェアは別々に更新します。対応する周辺機器のファームウェアはアプリ内で確認・ダウンロードでき、書き込みは公式アップデーターが行います。Razer アカウントへのログインとクラウド同期は提供していません。</value></data>
   <data name="Help_devices_overview_Faq3A" xml:space="preserve"><value>デバイスのファームウェアパネルには、取得できた公式バージョン、更新内容、更新手順が表示されます。OpenSynapse は公式アップデーターをダウンロード・検証し、起動して更新を実行します。ツールの終了後はメンテナンスを終了し、デバイスのバージョンを再確認してください。Blade BIOS/EC は専用の手順で更新します。設定画面のアプリ更新は OpenSynapse 自体を更新します。</value></data>
+  <data name="HeadsetAudioSwitchTitle" xml:space="preserve"><value>ヘッドセットの電源に合わせて再生先を切り替える</value></data>
+  <data name="HeadsetAudioSwitchDescription" xml:space="preserve"><value>対応する Razer ワイヤレスヘッドセットの電源が入ると既定の再生デバイスにし、電源が切れると選択したデバイスに戻します。無線リンクで判定し、OpenSynapse の実行中のみ動作します。</value></data>
+  <data name="HeadsetAudioFallbackLabel" xml:space="preserve"><value>ヘッドセットの電源オフ時に使う再生デバイス</value></data>
+  <data name="HeadsetAudioSwitchStatusOff" xml:space="preserve"><value>オフ</value></data>
+  <data name="HeadsetAudioSwitchStatusNeedsDevice" xml:space="preserve"><value>ヘッドセットの電源オフ時に使う再生デバイスを選択してください。</value></data>
+  <data name="HeadsetAudioSwitchStatusNoHeadset" xml:space="preserve"><value>対応する Razer ワイヤレスヘッドセットが接続されていません。</value></data>
+  <data name="HeadsetAudioSwitchStatusReady" xml:space="preserve"><value>ヘッドセット: {0} · 代替: {1}</value></data>
+  <data name="ThxPresetEsportsFormat" xml:space="preserve"><value>{0} · THX eスポーツモード</value></data>
+  <data name="RazerHeadsetThxPresetSearch/PlaceholderText" xml:space="preserve"><value>名前・頭文字・つづりで検索</value></data>
+  <data name="TaskbarStatusOffline" xml:space="preserve"><value>オフ</value></data>
+  <data name="RazerHeadsetThxPresetNoResults" xml:space="preserve"><value>一致するプリセットがありません</value></data>
+  <data name="RazerHeadsetThxPresetTitle" xml:space="preserve"><value>プリセット</value></data>
 </root>

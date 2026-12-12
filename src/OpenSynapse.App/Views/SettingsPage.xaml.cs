@@ -92,6 +92,7 @@ public sealed partial class SettingsPage : UserControl
         ChromaRestoreToggle.IsOn = settings.RestoreLightingAfterChromaSession;
         RefreshChromaRestStatus();
         RefreshChromaOfficialDllUi();
+        InitializeHeadsetAudioSwitchUi();
         _behaviorUiReady = true;
         InitializeTaskbarBatteryUi();
         InitializeTaskbarAppearanceUi();

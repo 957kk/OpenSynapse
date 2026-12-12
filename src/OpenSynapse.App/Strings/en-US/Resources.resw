@@ -6373,4 +6373,16 @@
   <data name="PeripheralFirmwareEndTitle" xml:space="preserve"><value>Has the official updater finished?</value></data>
   <data name="PeripheralFirmwareEndBody" xml:space="preserve"><value>Confirm that the official tool has finished and is no longer updating this device. OpenSynapse will end maintenance, restore normal device access and read the firmware version again.</value></data>
   <data name="PeripheralFirmwareEndConfirm" xml:space="preserve"><value>Tool finished — recheck</value></data>
+  <data name="HeadsetAudioSwitchTitle" xml:space="preserve"><value>Switch playback with the headset</value></data>
+  <data name="HeadsetAudioSwitchDescription" xml:space="preserve"><value>Use a supported Razer wireless headset as the default playback device while it is powered on, and restore the selected device when it powers off. Detection uses the radio link and runs while OpenSynapse is running.</value></data>
+  <data name="HeadsetAudioFallbackLabel" xml:space="preserve"><value>Playback device when the headset is off</value></data>
+  <data name="HeadsetAudioSwitchStatusOff" xml:space="preserve"><value>Off</value></data>
+  <data name="HeadsetAudioSwitchStatusNeedsDevice" xml:space="preserve"><value>Select the playback device to use while the headset is off.</value></data>
+  <data name="HeadsetAudioSwitchStatusNoHeadset" xml:space="preserve"><value>No supported Razer wireless headset is connected right now.</value></data>
+  <data name="HeadsetAudioSwitchStatusReady" xml:space="preserve"><value>Headset: {0} · Fallback: {1}</value></data>
+  <data name="ThxPresetEsportsFormat" xml:space="preserve"><value>{0} · THX eSports Mode</value></data>
+  <data name="RazerHeadsetThxPresetSearch/PlaceholderText" xml:space="preserve"><value>Search by name, initials or full spelling</value></data>
+  <data name="TaskbarStatusOffline" xml:space="preserve"><value>off</value></data>
+  <data name="RazerHeadsetThxPresetNoResults" xml:space="preserve"><value>No matching presets</value></data>
+  <data name="RazerHeadsetThxPresetTitle" xml:space="preserve"><value>Preset</value></data>
 </root>

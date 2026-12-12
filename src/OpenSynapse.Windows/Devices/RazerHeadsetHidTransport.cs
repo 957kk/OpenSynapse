@@ -23,14 +23,22 @@ internal sealed class RazerHeadsetHidTransport : IRazerHeadsetHidTransport
     private readonly HeadsetHidReader _reader;
     private readonly SemaphoreSlim _gate;
     private readonly Action<string>? _diagnostic;
+    private readonly TimeSpan _responseTimeout;
     private volatile bool _disposed;
 
-    internal RazerHeadsetHidTransport(string devicePath, Action<string>? diagnostic = null, int inputReportLength = ReportLength)
+    internal RazerHeadsetHidTransport(
+        string devicePath,
+        Action<string>? diagnostic = null,
+        int inputReportLength = ReportLength,
+        TimeSpan? responseTimeout = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(devicePath);
         _gate = RazerFeatureTransport.EndpointGate(devicePath);
         _reader = new HeadsetHidReader(devicePath, Math.Max(inputReportLength, ReportLength));
         _diagnostic = diagnostic;
+        _responseTimeout = responseTimeout is { } timeout && timeout > TimeSpan.Zero
+            ? timeout
+            : ResponseTimeout;
         _diagnostic?.Invoke($"Headset HID opened: duplex=overlapped inputLength={Math.Max(inputReportLength, ReportLength)} path={devicePath}");
     }
 
@@ -55,7 +63,7 @@ internal sealed class RazerHeadsetHidTransport : IRazerHeadsetHidTransport
             await _reader.WriteAsync(report, cancellationToken).ConfigureAwait(false);
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeout.CancelAfter(ResponseTimeout);
+            timeout.CancelAfter(_responseTimeout);
             var rejected = 0;
             try
             {

@@ -6814,4 +6814,16 @@
   <data name="PeripheralFirmwareEndTitle" xml:space="preserve"><value>官方更新器已结束吗？</value></data>
   <data name="PeripheralFirmwareEndBody" xml:space="preserve"><value>请确认官方工具已结束，且不再更新此设备。OpenSynapse 将结束维护、恢复设备常规访问，并重新读取固件版本。</value></data>
   <data name="PeripheralFirmwareEndConfirm" xml:space="preserve"><value>工具已结束，重新检测</value></data>
+  <data name="HeadsetAudioSwitchTitle" xml:space="preserve"><value>随耳机开关切换播放设备</value></data>
+  <data name="HeadsetAudioSwitchDescription" xml:space="preserve"><value>支持的 Razer 无线耳机开机时设为默认播放设备，关机时恢复所选设备。通过无线链路状态判断，仅在 OpenSynapse 运行时生效。</value></data>
+  <data name="HeadsetAudioFallbackLabel" xml:space="preserve"><value>耳机关机时使用的播放设备</value></data>
+  <data name="HeadsetAudioSwitchStatusOff" xml:space="preserve"><value>关闭</value></data>
+  <data name="HeadsetAudioSwitchStatusNeedsDevice" xml:space="preserve"><value>请选择耳机关机时要使用的播放设备。</value></data>
+  <data name="HeadsetAudioSwitchStatusNoHeadset" xml:space="preserve"><value>当前没有支持的 Razer 无线耳机连接。</value></data>
+  <data name="HeadsetAudioSwitchStatusReady" xml:space="preserve"><value>耳机：{0} · 备用：{1}</value></data>
+  <data name="ThxPresetEsportsFormat" xml:space="preserve"><value>{0} · THX 电竞模式</value></data>
+  <data name="RazerHeadsetThxPresetSearch/PlaceholderText" xml:space="preserve"><value>按名称、首字母或全拼搜索</value></data>
+  <data name="TaskbarStatusOffline" xml:space="preserve"><value>off</value></data>
+  <data name="RazerHeadsetThxPresetNoResults" xml:space="preserve"><value>没有匹配的预设</value></data>
+  <data name="RazerHeadsetThxPresetTitle" xml:space="preserve"><value>预设</value></data>
 </root>

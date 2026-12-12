@@ -28,6 +28,8 @@ internal sealed class TaskbarStatusPresenter : IDisposable
         new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, byte> _missingBatteryProbes =
         new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, bool> _headsetOnline =
+        new(StringComparer.OrdinalIgnoreCase);
     private readonly CancellationTokenSource _lifetime = new();
     private TaskbarStatusHost? _statusWindow;
     private CancellationTokenSource? _batteryReadCancellation;
@@ -58,6 +60,7 @@ internal sealed class TaskbarStatusPresenter : IDisposable
         _viewModel.Devices.CollectionChanged += OnDevicesChanged;
         _viewModel.RazerHid.Devices.CollectionChanged += OnDevicesChanged;
         _viewModel.Accessories.HeadsetAudioDevices.CollectionChanged += OnDevicesChanged;
+        _viewModel.Accessories.HeadsetPowerObserved += OnHeadsetPowerObserved;
         _viewModel.Accessories.KeyboardDevices.CollectionChanged += OnDevicesChanged;
         _viewModel.BlackSharkDevices.CollectionChanged += OnDevicesChanged;
         _viewModel.BleDevices.CollectionChanged += OnDevicesChanged;
@@ -124,6 +127,7 @@ internal sealed class TaskbarStatusPresenter : IDisposable
         _viewModel.Devices.CollectionChanged -= OnDevicesChanged;
         _viewModel.RazerHid.Devices.CollectionChanged -= OnDevicesChanged;
         _viewModel.Accessories.HeadsetAudioDevices.CollectionChanged -= OnDevicesChanged;
+        _viewModel.Accessories.HeadsetPowerObserved -= OnHeadsetPowerObserved;
         _viewModel.Accessories.KeyboardDevices.CollectionChanged -= OnDevicesChanged;
         _viewModel.BlackSharkDevices.CollectionChanged -= OnDevicesChanged;
         _viewModel.BleDevices.CollectionChanged -= OnDevicesChanged;
@@ -142,6 +146,23 @@ internal sealed class TaskbarStatusPresenter : IDisposable
         Refresh();
     }
 
+    private void OnHeadsetPowerObserved(
+        RazerHeadsetAudioConnection connection,
+        bool? linkState)
+    {
+        var online = linkState == true;
+        if (_headsetOnline.TryGetValue(connection.DevicePath, out var previous) &&
+            previous == online)
+        {
+            return;
+        }
+
+        _headsetOnline[connection.DevicePath] = online;
+        // The link sample runs on the UI thread, but keep the strip update on the
+        // same queue as the other device-driven refreshes.
+        _dispatcherQueue?.TryEnqueue(Refresh);
+    }
+
     private void Refresh()
     {
         if (!BatteryMonitoringEnabled || _disposed) return;
@@ -151,13 +172,14 @@ internal sealed class TaskbarStatusPresenter : IDisposable
         if (!_enabled) return;
         _statusWindow?.SetPreferences(_settings.TaskbarStatusClickOpensApp, _settings.TaskbarAppearance);
         var available = batteries
-            .Where(item => item.Percent is not null)
+            .Where(item => item.Percent is not null || !item.IsOnline)
             .Select(item => new TaskbarBatteryStatus(
                 item.Key,
-                item.Percent ?? 0,
+                item.Percent ?? -1,
                 item.IsCharging,
                 item.Glyph,
-                item.Name))
+                item.Name,
+                item.IsOnline))
             .ToArray();
         var selected = TaskbarStatusPolicy.SelectBatteries(
             available, _settings.TaskbarBatteryDisplay);
@@ -185,7 +207,8 @@ internal sealed class TaskbarStatusPresenter : IDisposable
         _emptySince = null;
         var summary = string.Join(
             ", ", selected.Select(item =>
-                $"{item.Name} {item.Percent}%{(item.IsCharging == true ? " charging" : string.Empty)}"));
+                $"{item.Name} {(item.Percent >= 0 ? $"{item.Percent}%" : "offline")}" +
+                $"{(item.IsCharging == true ? " charging" : string.Empty)}"));
         var summaryChanged = !StringComparer.Ordinal.Equals(_lastBatterySummary, summary);
         if (summaryChanged)
         {
@@ -193,7 +216,7 @@ internal sealed class TaskbarStatusPresenter : IDisposable
             _diagnosticLog.TryWrite("taskbar-status", $"strip shows {summary}");
         }
 
-        var snapshot = new TaskbarStatusSnapshot(selected);
+        var snapshot = new TaskbarStatusSnapshot(selected, AppStrings.Text("TaskbarStatusOffline"));
         if (!TaskbarStatusPolicy.ShouldShow(snapshot, enabled: true))
         {
             _lastSnapshot = null;

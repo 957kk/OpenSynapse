@@ -172,7 +172,8 @@ public partial class App
             thxAudioSupported: WindowsThxAudioController.IsSupportedModel(),
             macroInputSink: _razerFilterMacroSink,
             liteMode: liteMode,
-            persistStartup: SaveStartupIntent);
+            persistStartup: SaveStartupIntent,
+            behaviorSettings: _behaviorSettings);
         viewModel.Macros.SetElevatedInputSink(_elevatedMacroSink);
         _ = EnsureMacroAgentAsync();
         _audioMuteViewModel = viewModel;
@@ -209,7 +210,7 @@ public partial class App
         StartChromaHosts(viewModel);
         InitializeTray(window, viewModel);
         _taskbarStatusPresenter = new TaskbarStatusPresenter(
-            viewModel, _behaviorSettings, _diagnosticLog, window.RequestActivation);
+            viewModel, _behaviorSettings, _diagnosticLog, window.ToggleMainWindow);
         if (silentLaunch)
         {
             window.AppWindow.IsShownInSwitchers = false;

@@ -5422,4 +5422,16 @@ Nicht gespeicherte Makroänderungen gehen verloren.</value></data>
   <data name="PeripheralFirmwareEndConfirm" xml:space="preserve"><value>Programm beendet — prüfen</value></data>
   <data name="Help_getting_started_first_launch_Note1" xml:space="preserve"><value>Lokale Einstellungen und Protokolle liegen unter %LOCALAPPDATA%\A1mAssist\OpenSynapse. App- und Geräte-Firmwareupdates sind getrennt. Unterstützte Peripheriegeräte können hier geprüft werden; die Firmware wird heruntergeladen und mit dem offiziellen Programm installiert. Razer-Konten und Cloud-Synchronisierung werden nicht angeboten.</value></data>
   <data name="Help_devices_overview_Faq3A" xml:space="preserve"><value>Der Firmwarebereich des Geräts zeigt verfügbare offizielle Versionen, Änderungen und Updateschritte. OpenSynapse lädt das offizielle Updateprogramm herunter, prüft es und startet es zur Installation. Beenden Sie danach die Wartung und prüfen Sie die Geräteversion erneut. Blade-BIOS/EC-Updates haben einen eigenen Ablauf; die App-Aktualisierung in den Einstellungen aktualisiert OpenSynapse selbst.</value></data>
+  <data name="HeadsetAudioSwitchTitle" xml:space="preserve"><value>Audiowiedergabe mit dem Headset umschalten</value></data>
+  <data name="HeadsetAudioSwitchDescription" xml:space="preserve"><value>Ein unterstütztes Razer-Funkheadset wird beim Einschalten zum Standard-Wiedergabegerät; beim Ausschalten wird das ausgewählte Gerät wiederhergestellt. Die Erkennung nutzt die Funkverbindung und läuft, solange OpenSynapse ausgeführt wird.</value></data>
+  <data name="HeadsetAudioFallbackLabel" xml:space="preserve"><value>Wiedergabegerät bei ausgeschaltetem Headset</value></data>
+  <data name="HeadsetAudioSwitchStatusOff" xml:space="preserve"><value>Aus</value></data>
+  <data name="HeadsetAudioSwitchStatusNeedsDevice" xml:space="preserve"><value>Wählen Sie das Wiedergabegerät für die Zeit ohne Headset.</value></data>
+  <data name="HeadsetAudioSwitchStatusNoHeadset" xml:space="preserve"><value>Es ist gerade kein unterstütztes Razer-Funkheadset verbunden.</value></data>
+  <data name="HeadsetAudioSwitchStatusReady" xml:space="preserve"><value>Headset: {0} · Ersatz: {1}</value></data>
+  <data name="ThxPresetEsportsFormat" xml:space="preserve"><value>{0} · THX eSports-Modus</value></data>
+  <data name="RazerHeadsetThxPresetSearch/PlaceholderText" xml:space="preserve"><value>Nach Name, Initialen oder Schreibweise suchen</value></data>
+  <data name="TaskbarStatusOffline" xml:space="preserve"><value>aus</value></data>
+  <data name="RazerHeadsetThxPresetNoResults" xml:space="preserve"><value>Keine passenden Presets</value></data>
+  <data name="RazerHeadsetThxPresetTitle" xml:space="preserve"><value>Preset</value></data>
 </root>

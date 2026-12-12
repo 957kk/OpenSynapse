@@ -5852,4 +5852,16 @@
   <data name="PeripheralFirmwareEndConfirm" xml:space="preserve"><value>工具已結束，重新偵測</value></data>
   <data name="Help_getting_started_first_launch_Note1" xml:space="preserve"><value>本機設定和記錄位於 %LOCALAPPDATA%\A1mAssist\OpenSynapse。應用程式更新與裝置韌體更新分別處理。支援的周邊裝置可在軟體內檢查並下載韌體，寫入由官方更新程式執行。目前不提供 Razer 帳號登入或雲端同步。</value></data>
   <data name="Help_devices_overview_Faq3A" xml:space="preserve"><value>裝置的韌體面板會顯示可用的官方版本、更新說明和升級步驟。OpenSynapse 下載並驗證官方更新程式，再啟動它執行升級；工具結束後，請結束維護並重新偵測裝置版本。Blade BIOS／EC 使用獨立流程，設定頁的應用程式更新針對 OpenSynapse 本身。</value></data>
+  <data name="HeadsetAudioSwitchTitle" xml:space="preserve"><value>依耳機電源切換播放裝置</value></data>
+  <data name="HeadsetAudioSwitchDescription" xml:space="preserve"><value>支援的 Razer 無線耳機開機時設為預設播放裝置，關機時還原所選裝置。以無線連線狀態判斷，且僅在 OpenSynapse 執行時生效。</value></data>
+  <data name="HeadsetAudioFallbackLabel" xml:space="preserve"><value>耳機關機時使用的播放裝置</value></data>
+  <data name="HeadsetAudioSwitchStatusOff" xml:space="preserve"><value>關閉</value></data>
+  <data name="HeadsetAudioSwitchStatusNeedsDevice" xml:space="preserve"><value>請選擇耳機關機時要使用的播放裝置。</value></data>
+  <data name="HeadsetAudioSwitchStatusNoHeadset" xml:space="preserve"><value>目前沒有連接的支援 Razer 無線耳機。</value></data>
+  <data name="HeadsetAudioSwitchStatusReady" xml:space="preserve"><value>耳機：{0} · 備用：{1}</value></data>
+  <data name="ThxPresetEsportsFormat" xml:space="preserve"><value>{0} · THX 電競模式</value></data>
+  <data name="RazerHeadsetThxPresetSearch/PlaceholderText" xml:space="preserve"><value>依名稱、首字母或全拼搜尋</value></data>
+  <data name="TaskbarStatusOffline" xml:space="preserve"><value>off</value></data>
+  <data name="RazerHeadsetThxPresetNoResults" xml:space="preserve"><value>沒有符合的預設</value></data>
+  <data name="RazerHeadsetThxPresetTitle" xml:space="preserve"><value>預設</value></data>
 </root>

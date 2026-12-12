@@ -14,7 +14,8 @@ public sealed record PeripheralBattery(
     string Glyph,
     object Source,
     string Key,
-    bool? IsCharging = null);
+    bool? IsCharging = null,
+    bool IsOnline = true);
 
 public sealed partial class TrayWorkspace
 {
@@ -96,7 +97,8 @@ public sealed partial class TrayWorkspace
                         row.Name, row.BatteryPercent, row.IconGlyph, row, HidKey(row, telemetryPaths), row.IsCharging))
                 .Concat(TelemetryBatteries())
                 .Concat(HeadsetRows(claimed).Select(row =>
-                    new PeripheralBattery(row.Name, row.BatteryPercent, row.IconGlyph, row, HeadsetKey(row))))
+                    new PeripheralBattery(row.Name, row.BatteryPercent, row.IconGlyph, row, HeadsetKey(row),
+                        IsOnline: _accessories.HeadsetPowerState(row.Connection) == true)))
                 .Concat(BlackSharkRows(claimed).Select(row =>
                     new PeripheralBattery(row.Name, row.BatteryPercent, row.IconGlyph, row, BlackSharkKey(row))))
                 .Concat(KeyboardRows(claimed).Select(row =>
@@ -161,7 +163,8 @@ public sealed partial class TrayWorkspace
             results.Add(new PeripheralBattery(
                 row.Name,
                 percent,
-                row.IconGlyph, row, HeadsetKey(row)));
+                row.IconGlyph, row, HeadsetKey(row),
+                IsOnline: _accessories.HeadsetPowerState(row.Connection) == true));
         }
         foreach (var row in blackSharkRows)
         {

@@ -67,6 +67,11 @@ public static class Program
             Environment.Exit(ProbeDkmTable());
         }
 
+        if (args.Contains("--probe-audio", StringComparer.OrdinalIgnoreCase))
+        {
+            Environment.Exit(AudioEndpointProbe.Run());
+        }
+
         if (OpenSynapseServiceHost.TryRun(args))
         {
             return;

@@ -20,6 +20,7 @@ public sealed partial class UsbAccessoriesWorkspace : INotifyPropertyChanged, IA
     private readonly Func<CancellationToken, Task<bool>>? _saveProfile;
     private readonly Action? _refreshDeviceUi;
     private readonly IPerformanceMonitor? _performanceMonitor;
+    private readonly Func<bool>? _audioSwitchEnabled;
 
     internal UsbAccessoriesWorkspace(
         LocalDiagnosticLog log,
@@ -28,7 +29,8 @@ public sealed partial class UsbAccessoriesWorkspace : INotifyPropertyChanged, IA
         Func<ProfileDocument>? getActiveProfile = null,
         Func<CancellationToken, Task<bool>>? saveProfileAsync = null,
         Action? refreshDeviceUi = null,
-        IPerformanceMonitor? performanceMonitor = null)
+        IPerformanceMonitor? performanceMonitor = null,
+        Func<bool>? audioSwitchEnabled = null)
     {
         _diagnosticLog = log;
         _razerHid = razerHid;
@@ -37,6 +39,7 @@ public sealed partial class UsbAccessoriesWorkspace : INotifyPropertyChanged, IA
         _saveProfile = saveProfileAsync;
         _refreshDeviceUi = refreshDeviceUi;
         _performanceMonitor = performanceMonitor;
+        _audioSwitchEnabled = audioSwitchEnabled;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -47,6 +50,8 @@ public sealed partial class UsbAccessoriesWorkspace : INotifyPropertyChanged, IA
     private RazerHeadsetAudioConnection? _preferredHeadsetConnection;
     private readonly ConcurrentDictionary<string, HeadsetAudioSession> _headsetSessions =
         new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, RazerHeadsetLinkSession> _linkSessions =
+        new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (RazerHeadsetAudioConnection Connection, bool? Connected)>
         _headsetPowerConnections = new(StringComparer.OrdinalIgnoreCase);
     private readonly SemaphoreSlim _headsetRefreshGate = new(1, 1);
@@ -55,9 +60,25 @@ public sealed partial class UsbAccessoriesWorkspace : INotifyPropertyChanged, IA
     private readonly Dictionary<string, long> _carolMaintenanceAt = new(StringComparer.OrdinalIgnoreCase);
     internal Action<string>? ForgetAccessoryDiagnostic { get; set; }
 
+    /// <summary>
+    /// Raised for every raw radio-link sample, including "no response", so the
+    /// audio switch policy can debounce its own view without changing how the
+    /// device page treats a missing answer.
+    /// </summary>
+    internal event Action<RazerHeadsetAudioConnection, bool?>? HeadsetPowerObserved;
+
     public ObservableCollection<RazerHeadsetAudioDeviceRowViewModel> HeadsetAudioDevices { get; } = new();
     internal IReadOnlyList<RazerHeadsetAudioConnection> HeadsetAudioConnections =>
         Volatile.Read(ref _headsetConnections);
+
+    /// <summary>
+    /// The last radio-link sample for a headset. Null means the receiver did not
+    /// answer, which for a powered-off 2.4 GHz headset is the normal off state.
+    /// </summary>
+    internal bool? HeadsetPowerState(RazerHeadsetAudioConnection connection) =>
+        _headsetPowerConnections.TryGetValue(connection.DevicePath, out var entry)
+            ? entry.Connected
+            : null;
     internal Func<RazerHeadsetAudioConnection, string>? HeadsetRuleProfileName { get; set; }
 
     public RazerHeadsetAudioViewModel? SelectedHeadsetAudio
@@ -114,6 +135,10 @@ public sealed partial class UsbAccessoriesWorkspace : INotifyPropertyChanged, IA
         foreach (var path in _headsetPowerConnections.Keys.Where(path => !present.Contains(path)).ToArray())
         {
             _headsetPowerConnections.Remove(path);
+            if (_linkSessions.Remove(path, out var staleSession))
+            {
+                await staleSession.DisposeAsync().ConfigureAwait(true);
+            }
         }
         foreach (var row in HeadsetAudioDevices.Where(row => !present.Contains(row.Connection.DevicePath)).ToArray())
         {
@@ -246,6 +271,10 @@ public sealed partial class UsbAccessoriesWorkspace : INotifyPropertyChanged, IA
     private async Task RemoveHeadsetAsync(RazerHeadsetAudioConnection connection)
     {
         _carolMaintenanceAt.Remove(connection.DevicePath);
+        if (_linkSessions.Remove(connection.DevicePath, out var linkSession))
+        {
+            await linkSession.DisposeAsync().ConfigureAwait(true);
+        }
         var row = HeadsetAudioDevices.FirstOrDefault(item =>
             StringComparer.OrdinalIgnoreCase.Equals(item.Connection.DevicePath, connection.DevicePath));
         if (row is not null)
@@ -268,7 +297,10 @@ public sealed partial class UsbAccessoriesWorkspace : INotifyPropertyChanged, IA
     internal async Task PollHeadsetPowerAsync(CancellationToken cancellationToken)
     {
         if (_headsetsDisposed) return;
-        if (Environment.TickCount64 - _lastHeadsetPowerCheck < 5000) return;
+        // The audio switch needs a faster sample than the device page: off is
+        // confirmed by two samples, so the poll interval is the whole budget.
+        var interval = _audioSwitchEnabled?.Invoke() == true ? 500 : 5000;
+        if (Environment.TickCount64 - _lastHeadsetPowerCheck < interval) return;
         if (SelectedHeadsetAudio is { IsBusy: true }) return;
         if (!await _headsetRefreshGate.WaitAsync(0, cancellationToken)) return;
         try
@@ -279,6 +311,10 @@ public sealed partial class UsbAccessoriesWorkspace : INotifyPropertyChanged, IA
                 try
                 {
                     var connected = await TryReadHeadsetPowerAsync(connection, cancellationToken);
+                    // Publish the sample before the null early-exit: for this family a
+                    // missing answer is the off state the taskbar strip must gray out.
+                    _headsetPowerConnections[connection.DevicePath] = (connection, connected);
+                    HeadsetPowerObserved?.Invoke(connection, connected);
                     if (connected is null) continue;
                     if (connected == false)
                     {
@@ -289,7 +325,6 @@ public sealed partial class UsbAccessoriesWorkspace : INotifyPropertyChanged, IA
                         await _razerHid.ResetSpecialLightingSessionAsync(connection.DevicePath, cancellationToken);
                         await UpsertHeadsetAsync(connection, cancellationToken);
                     }
-                    _headsetPowerConnections[connection.DevicePath] = (connection, connected);
                     if (connected == true) await MaintainCarolPowerAsync(connection, cancellationToken);
                 }
                 catch (Exception exception) when (IsExpectedRuntimeException(exception))
@@ -332,8 +367,26 @@ public sealed partial class UsbAccessoriesWorkspace : INotifyPropertyChanged, IA
 
         try
         {
-            return await Task.Run(() => ReadWirelessPowerAsync(connection, cancellationToken),
-                cancellationToken).ConfigureAwait(false);
+            if (!_linkSessions.TryGetValue(connection.DevicePath, out var session))
+            {
+                session = RazerHeadsetLinkSession.Create(connection,
+                    message => _diagnosticLog.TryWrite("headset-audio", message));
+                if (session is null)
+                {
+                    // Carol's service has no disposable endpoint; keep the per-read path.
+                    return await RazerHeadsetLinkState.TryReadAsync(
+                        connection,
+                        message => _diagnosticLog.TryWrite("headset-audio", message),
+                        cancellationToken).ConfigureAwait(false);
+                }
+
+                _linkSessions[connection.DevicePath] = session;
+            }
+
+            // The session owns an open HID handle; keep the query itself off the
+            // UI thread and reuse the handle for every sample.
+            return await Task.Run(() => session.ReadAsync(cancellationToken), cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -341,45 +394,22 @@ public sealed partial class UsbAccessoriesWorkspace : INotifyPropertyChanged, IA
         }
         catch (Exception exception) when (IsExpectedRuntimeException(exception))
         {
+            // A failed read can leave the handle unusable, so drop the session and
+            // reopen the channel on the next sample.
+            if (_linkSessions.Remove(connection.DevicePath, out var broken))
+            {
+                try
+                {
+                    await broken.DisposeAsync().ConfigureAwait(true);
+                }
+                catch (Exception cleanup) when (cleanup is IOException or InvalidOperationException)
+                {
+                    _diagnosticLog.TryWrite("headset-audio",
+                        $"link session cleanup failed: {cleanup.Message}");
+                }
+            }
             _diagnosticLog.TryWrite("headset-audio", $"power check failed: {exception.Message}");
             return null;
-        }
-    }
-
-    private async Task<bool?> ReadWirelessPowerAsync(
-        RazerHeadsetAudioConnection connection,
-        CancellationToken cancellationToken)
-    {
-        void Diagnostic(string message) => _diagnosticLog.TryWrite("headset-audio", message);
-
-        switch (connection.Transport)
-        {
-            case RazerHeadsetAudioTransport.Protocol25Feature65 when RazerCarolAudioProtocol.IsSupported(connection.ProductId):
-                return await OpenCarolService(connection).TryReadCarolLinkStatusAsync(cancellationToken).ConfigureAwait(false);
-            case RazerHeadsetAudioTransport.NxpSerial:
-                await using (var nxp = new RazerNxpHeadsetService(connection.DevicePath, Diagnostic))
-                {
-                    return await nxp.TryReadLinkStatusAsync(cancellationToken).ConfigureAwait(false);
-                }
-            case RazerHeadsetAudioTransport.AvneraFeature65:
-                await using (var avnera = new RazerAvneraHeadsetService(
-                    connection.DevicePath, Diagnostic, connection.FeatureReportByteLength, connection.ProductId))
-                {
-                    return await avnera.TryReadLinkStatusAsync(cancellationToken).ConfigureAwait(false);
-                }
-            case RazerHeadsetAudioTransport.Valkyrie64:
-            case RazerHeadsetAudioTransport.Billie64:
-                await using (var valkyrie = new RazerValkyrieHeadsetService(
-                    connection.ProductId, connection.DevicePath, Diagnostic))
-                {
-                    return await valkyrie.TryReadWirelessConnectionAsync(cancellationToken).ConfigureAwait(false);
-                }
-            default:
-                await using (var mxic = new RazerMxicHeadsetService(
-                    connection.ProductId, connection.DevicePath, Diagnostic))
-                {
-                    return await mxic.TryReadWirelessConnectionAsync(cancellationToken).ConfigureAwait(false);
-                }
         }
     }
 
@@ -662,6 +692,12 @@ public sealed partial class UsbAccessoriesWorkspace : INotifyPropertyChanged, IA
         if (chroma is not null)
         {
             await chroma.DisposeAsync();
+        }
+        var linkSessions = _linkSessions.Values.ToArray();
+        _linkSessions.Clear();
+        foreach (var linkSession in linkSessions)
+        {
+            await linkSession.DisposeAsync().ConfigureAwait(true);
         }
         var sessions = _headsetSessions.Values.ToArray();
         _headsetSessions.Clear();

@@ -99,7 +99,7 @@ public sealed partial class TaskbarStatusWindow
                 }
                 width += MeasureText(
                     dc, surface.BatteryFont,
-                    TaskbarStatusPolicy.FormatBattery(battery.Percent));
+                    BatteryText(battery));
                 if (battery.IsCharging == true)
                 {
                     width += ChargingGapDip * scale + BoltWidthDip * scale;
@@ -203,6 +203,17 @@ public sealed partial class TaskbarStatusWindow
         FillRect(dc, ref client, backgroundBrush);
         DeleteObject(backgroundBrush);
         SetBkMode(dc, Transparent);
+        if (_clickEnabled &&
+            (_pressedWindow == surface.Window ||
+             (_clickFeedbackWindow == surface.Window &&
+              _clickFeedbackUntil > Environment.TickCount64)))
+        {
+            // Pressed/released feedback: a short highlight behind the strip. The
+            // timer clears the released state so the click reads as an action.
+            var feedback = CreateSolidBrush(ToColorRef(_themeDark ? 0x3A3A3Au : 0xD8D8D8u));
+            FillRect(dc, ref client, feedback);
+            DeleteObject(feedback);
+        }
 
         var count = surface.VisibleBatteryCount > 0
             ? surface.VisibleBatteryCount
@@ -236,12 +247,15 @@ public sealed partial class TaskbarStatusWindow
                 if (!string.IsNullOrWhiteSpace(battery.Icon))
                 {
                     DrawIconBadge(
-                        dc, x, client.Height, scale, battery.Icon, surface.IconFont);
+                        dc, x, client.Height, scale, battery.Icon, surface.IconFont,
+                        battery.IsOnline);
                     x += (IconBadgeDip + BatteryIconGapDip) * scale;
                 }
 
-                var percent = TaskbarStatusPolicy.FormatBattery(battery.Percent);
-                SetTextColor(dc, primary);
+                var percent = BatteryText(battery);
+                SetTextColor(dc, battery.IsOnline
+                    ? primary
+                    : ToColorRef(_appearance.ResolveOfflineColor(_themeDark)));
                 var batteryWidth = MeasureText(dc, surface.BatteryFont, percent);
                 var batteryRect = new Rect
                 {
@@ -288,12 +302,14 @@ public sealed partial class TaskbarStatusWindow
                 var battery = _snapshot.Batteries[index];
                 var top = index * rowHeight;
                 var bottom = top + rowHeight;
-                var percent = TaskbarStatusPolicy.FormatBattery(battery.Percent);
+                var percent = BatteryText(battery);
                 // A vertical taskbar is too narrow for the inline bolt; use the
                 // same green as the bolt so charging still reads at a glance.
-                SetTextColor(dc, battery.IsCharging == true
-                    ? ToColorRef(_appearance.ResolveChargingColor(_themeDark))
-                    : primary);
+                SetTextColor(dc, !battery.IsOnline
+                    ? ToColorRef(_appearance.ResolveOfflineColor(_themeDark))
+                    : battery.IsCharging == true
+                        ? ToColorRef(_appearance.ResolveChargingColor(_themeDark))
+                        : primary);
                 var textRect = new Rect
                 {
                     Left = (int)Math.Round(padding),
@@ -312,13 +328,19 @@ public sealed partial class TaskbarStatusWindow
         }
     }
 
+    private string BatteryText(TaskbarBatteryStatus battery) =>
+        battery.IsOnline
+            ? TaskbarStatusPolicy.FormatBattery(battery.Percent)
+            : _snapshot.OfflineText;
+
     private void DrawIconBadge(
         IntPtr dc,
         double x,
         int height,
         double scale,
         string glyph,
-        IntPtr iconFont)
+        IntPtr iconFont,
+        bool online)
     {
         var size = IconBadgeDip * scale;
         var left = (int)Math.Round(x);
@@ -326,8 +348,12 @@ public sealed partial class TaskbarStatusWindow
         var right = (int)Math.Round(x + size);
         var bottom = (int)Math.Round(top + size);
         var radius = (int)Math.Round(IconBadgeRadiusDip * 2 * scale);
-        var background = ToColorRef(_appearance.ResolveAccentBackground(_themeDark));
-        var foreground = ToColorRef(_appearance.ResolveAccentColor(_themeDark));
+        var background = ToColorRef(online
+            ? _appearance.ResolveAccentBackground(_themeDark)
+            : _appearance.ResolveOfflineBackground(_themeDark));
+        var foreground = ToColorRef(online
+            ? _appearance.ResolveAccentColor(_themeDark)
+            : _appearance.ResolveOfflineColor(_themeDark));
 
         var brush = CreateSolidBrush(background);
         var previousBrush = SelectObject(dc, brush);
@@ -441,6 +467,15 @@ public sealed partial class TaskbarStatusWindow
 
         switch (message)
         {
+            case WmTimer when wParam.ToUInt64() == ClickFeedbackTimerId:
+                KillTimer(window, ClickFeedbackTimerId);
+                if (_clickFeedbackWindow == window)
+                {
+                    _clickFeedbackWindow = IntPtr.Zero;
+                    _clickFeedbackUntil = 0;
+                    InvalidateRect(window, IntPtr.Zero, false);
+                }
+                return IntPtr.Zero;
             case WmMouseActivate:
                 return new IntPtr(MaNoActivate);
             case WmSetCursor when _clickEnabled:
@@ -448,12 +483,22 @@ public sealed partial class TaskbarStatusWindow
                 return new IntPtr(1);
             case WmLButtonDown when _clickEnabled:
                 _pressedWindow = window;
+                _clickFeedbackWindow = window;
+                _clickFeedbackUntil = Environment.TickCount64 + 140;
+                SetTimer(window, ClickFeedbackTimerId, 160, IntPtr.Zero);
+                InvalidateRect(window, IntPtr.Zero, false);
                 SetCapture(window);
                 return IntPtr.Zero;
             case WmLButtonUp:
                 var pressed = _pressedWindow == window;
                 _pressedWindow = IntPtr.Zero;
                 if (pressed) ReleaseCapture();
+                if (_clickFeedbackWindow == window)
+                {
+                    _clickFeedbackUntil = Environment.TickCount64 + 120;
+                    SetTimer(window, ClickFeedbackTimerId, 120, IntPtr.Zero);
+                    InvalidateRect(window, IntPtr.Zero, false);
+                }
                 var x = unchecked((short)(lParam.ToInt64() & 0xFFFF));
                 var y = unchecked((short)((lParam.ToInt64() >> 16) & 0xFFFF));
                 if (pressed && _clickEnabled && _contentAvailable && !_disposed &&
