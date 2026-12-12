@@ -312,22 +312,25 @@ internal static partial class ThxHeadsetAdmission
 
         if (profile.NativeVersion == ThxNativeVersion.V3)
         {
-            // The native client is a plain file. Stage it first: a running service
-            // with only the native client missing does not need the MSI repair,
-            // whose pnputil custom action can block indefinitely on a busy device.
+            // Decide from the state before the native file is staged. A running
+            // service with only the native client missing is the one case the
+            // official MSI cannot improve: the DLL is a separate file and the
+            // repair's pnputil step can block indefinitely on a busy device.
+            var beforeInstall = await CheckAsync(productId, cancellationToken)
+                .ConfigureAwait(false);
+            var nativeOnly = beforeInstall.Availability is
+                    ThxHeadsetAvailability.Available or ThxHeadsetAvailability.InstalledButInactive ||
+                beforeInstall.ErrorCode == "ThxNativeMissing";
             var initialNativeError = await InstallNativeFileAsync(profile, cancellationToken)
                 .ConfigureAwait(false);
-            var nativeOnly = await CheckAsync(productId, cancellationToken).ConfigureAwait(false);
-            if (ShouldSkipMsiAfterNativeInstall(nativeOnly, initialNativeError))
+            if (nativeOnly)
             {
-                var result = initialNativeError is not null &&
-                    nativeOnly.Availability == ThxHeadsetAvailability.NativeMissing
-                        ? new ThxHeadsetStatus(
-                            ThxHeadsetAvailability.NativeMissing,
-                            initialNativeError)
-                        : nativeOnly;
+                var result = initialNativeError is null
+                    ? await CheckAsync(productId, cancellationToken).ConfigureAwait(false)
+                    : new ThxHeadsetStatus(ThxHeadsetAvailability.NativeMissing, initialNativeError);
                 diagnostic?.Invoke(
-                    $"thx native install availability={result.Availability}; skipping MSI");
+                    $"thx native install availability={result.Availability} " +
+                    $"error={result.ErrorCode ?? "-"}; skipping MSI");
                 return TrackInstallResult(productId, result);
             }
 
