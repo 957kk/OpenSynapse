@@ -51,7 +51,45 @@
                             <ToggleSwitch local:Localized.Uid="RazerHeadsetThxSpatialToggle" IsOn="{Binding ThxSpatialEnabled, Mode=TwoWay}" IsEnabled="{Binding CanApplyThx}" />
                           </StackPanel>
                           <StackPanel x:Name="ThxPresetGroup" Grid.Column="1" Spacing="4">
-                            <ComboBox local:Localized.Uid="RazerHeadsetThxPresetLabel" ItemsSource="{Binding ThxPresetOptions}" SelectedIndex="{Binding SelectedThxPresetIndex, Mode=TwoWay}" IsEnabled="{Binding CanApplyThxEqualizer}" HorizontalAlignment="Stretch" />
+                            <TextBlock local:Localized.Uid="RazerHeadsetThxPresetTitle" Style="{StaticResource MetricLabelStyle}" />
+                            <DropDownButton x:Name="ThxPresetButton"
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Left"
+                                            AutomationProperties.AutomationId="ThxPresetButton">
+                              <DropDownButton.Content>
+                                <TextBlock Text="{Binding ThxPresetSelectedLabel}" TextTrimming="CharacterEllipsis" />
+                              </DropDownButton.Content>
+                              <DropDownButton.Flyout>
+                                <Flyout x:Name="ThxPresetFlyout"
+                                        Placement="BottomEdgeAlignedLeft"
+                                        Opened="ThxPresetFlyoutOpened"
+                                        Closed="ThxPresetFlyoutClosed">
+                                  <StackPanel Width="360" Spacing="8">
+                                    <TextBox x:Name="ThxPresetSearch" local:Localized.Uid="RazerHeadsetThxPresetSearch"
+                                             TextChanged="HeadsetAudioPresetSearchChanged"
+                                             AutomationProperties.AutomationId="ThxPresetSearch" />
+                                    <ListView x:Name="ThxPresetResults"
+                                              ItemsSource="{Binding ThxPresetChoices}"
+                                              DisplayMemberPath="Label"
+                                              IsItemClickEnabled="True"
+                                              SelectionMode="None"
+                                              MaxHeight="320"
+                                              ItemClick="HeadsetAudioPresetResultClick"
+                                              AutomationProperties.AutomationId="ThxPresetResults" />
+                                    <TextBlock local:Localized.Uid="RazerHeadsetThxPresetNoResults"
+                                               Visibility="{Binding ThxPresetNoResultsVisibility}"
+                                               Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap" />
+                                  </StackPanel>
+                                </Flyout>
+                              </DropDownButton.Flyout>
+                            </DropDownButton>
+                            <!-- 1x1 transparent driver for the existing preset auto-apply hook. -->
+                            <ComboBox x:Name="ThxPresetCombo" Width="1" Height="1"
+                                      Opacity="0" IsHitTestVisible="False"
+                                      ItemsSource="{Binding ThxPresetAllChoices}"
+                                      SelectedItem="{Binding SelectedThxPresetChoice, Mode=TwoWay}"
+                                      DisplayMemberPath="Label"
+                                      IsEnabled="{Binding CanApplyThxEqualizer}" />
                           </StackPanel>
                         </Grid>
                         <StackPanel Spacing="4" Visibility="{Binding ThxS3BaselineVisibility}">

@@ -250,7 +250,11 @@ internal sealed class SettingAutoApply
                 case ComboBox combo:
                     SelectionChangedEventHandler selected = (_, _) =>
                     {
-                        if (!combo.IsDropDownOpen) Schedule(TimeSpan.Zero);
+                        // A programmatic ItemsSource swap (a preset search filter)
+                        // clears the selection to -1; that is not a user choice and
+                        // must not trigger a write.
+                        if (combo.SelectedIndex >= 0 && !combo.IsDropDownOpen)
+                            Schedule(TimeSpan.Zero);
                     };
                     EventHandler<object> closed = (_, _) => Schedule(TimeSpan.Zero, userEdit: true);
                     combo.SelectionChanged += selected;

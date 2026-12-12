@@ -71,6 +71,33 @@ public sealed partial class HeadsetAudioPanel : UserControl
         Lifetime = lifetime;
     }
 
+    private void HeadsetAudioPresetSearchChanged(object sender, TextChangedEventArgs e) =>
+        ViewModel?.ApplyThxPresetFilter(ThxPresetSearch.Text);
+
+    private void ThxPresetFlyoutOpened(object? sender, object e)
+    {
+        // The flyout content lives in a popup and does not inherit the page
+        // DataContext; bind it to the same view model before showing the list.
+        if (ThxPresetFlyout.Content is FrameworkElement content)
+        {
+            content.DataContext = ViewModel;
+        }
+        // Always open on the full list; the box then filters as the user types.
+        ThxPresetSearch.Text = string.Empty;
+        ThxPresetSearch.Focus(FocusState.Programmatic);
+    }
+
+    private void ThxPresetFlyoutClosed(object? sender, object e) =>
+        ViewModel?.ApplyThxPresetFilter(string.Empty);
+
+    private void HeadsetAudioPresetResultClick(object sender, ItemClickEventArgs e)
+    {
+        if (ViewModel is not { } viewModel || e.ClickedItem is not ThxPresetChoice choice) return;
+        viewModel.SelectedThxPresetIndex = choice.Index;
+        ThxPresetSearch.Text = string.Empty;
+        ThxPresetFlyout.Hide();
+    }
+
     private async void HeadsetAudioRefreshClick(object sender, RoutedEventArgs e)
     {
 #if DEBUG

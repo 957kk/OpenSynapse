@@ -566,8 +566,14 @@ public sealed partial class RazerHeadsetAudioViewModel
         OnPropertyChanged(nameof(CanInstallThx));
         OnPropertyChanged(nameof(CanApplyThx));
         NotifyThxEnhancementAvailability();
+        RebuildThxPresetChoices();
         OnPropertyChanged(nameof(ThxPresetOptions));
+        OnPropertyChanged(nameof(ThxPresetAllChoices));
+        OnPropertyChanged(nameof(ThxPresetChoices));
+        OnPropertyChanged(nameof(SelectedThxPresetChoice));
+        OnPropertyChanged(nameof(ThxPresetSelectedLabel));
         OnPropertyChanged(nameof(SelectedThxPresetIndex));
+        OnPropertyChanged(nameof(ThxPresetNoResultsVisibility));
         OnPropertyChanged(nameof(ThxBandsVisibility));
         OnPropertyChanged(nameof(ThxNormalizationVisibility));
         OnPropertyChanged(nameof(ThxVoiceClarityVisibility));

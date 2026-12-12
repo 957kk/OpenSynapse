@@ -1,12 +1,16 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using Microsoft.UI.Xaml;
+using OpenSynapse.Core.Audio;
 using OpenSynapse.Windows.Audio;
 using OpenSynapse.Windows.Devices;
 using OpenSynapse.Windows.Protocols;
 using Windows.UI;
 
 namespace OpenSynapse.App.ViewModels;
+
+/// <summary>One row in the searchable THX preset list; Index is the native list position.</summary>
+public sealed record ThxPresetChoice(int Index, string Label);
 
 public sealed partial class RazerHeadsetAudioViewModel
 {
@@ -125,9 +129,71 @@ public sealed partial class RazerHeadsetAudioViewModel
         set
         {
             if (value < 0) return; // Replacing ItemsSource temporarily clears the selection.
-            SetField(ref _thxSelectedPresetIndex,
-                Math.Clamp(value, 0, Math.Max(0, (_thxState?.Presets.Count ?? 0) - 1)));
+            if (!SetField(ref _thxSelectedPresetIndex,
+                Math.Clamp(value, 0, Math.Max(0, (_thxState?.Presets.Count ?? 0) - 1)))) return;
+            OnPropertyChanged(nameof(SelectedThxPresetChoice));
+            OnPropertyChanged(nameof(ThxPresetSelectedLabel));
         }
+    }
+
+    private List<ThxPresetChoice> _thxPresetAllChoices = [];
+    private List<ThxPresetChoice> _thxPresetChoices = [];
+
+    /// <summary>The full list behind the preset ComboBox; filtering never replaces it.</summary>
+    public IReadOnlyList<ThxPresetChoice> ThxPresetAllChoices => _thxPresetAllChoices;
+
+    /// <summary>The search result list shown directly under the search box.</summary>
+    public IReadOnlyList<ThxPresetChoice> ThxPresetChoices => _thxPresetChoices;
+
+    public Visibility ThxPresetNoResultsVisibility =>
+        !string.IsNullOrWhiteSpace(_thxPresetFilter) && _thxPresetChoices.Count == 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+    public ThxPresetChoice? SelectedThxPresetChoice
+    {
+        get => _thxPresetAllChoices.FirstOrDefault(choice => choice.Index == SelectedThxPresetIndex);
+        set
+        {
+            if (value is null || value.Index == SelectedThxPresetIndex) return;
+            SelectedThxPresetIndex = value.Index;
+        }
+    }
+
+    /// <summary>Label on the visible preset button; the hidden ComboBox drives apply.</summary>
+    public string ThxPresetSelectedLabel =>
+        SelectedThxPresetChoice?.Label ??
+        AppStrings.Text("RazerHeadsetThxPresetLabel.PlaceholderText");
+
+    internal void ApplyThxPresetFilter(string? filter)
+    {
+        var next = filter ?? string.Empty;
+        if (string.Equals(_thxPresetFilter, next, StringComparison.Ordinal)) return;
+        _thxPresetFilter = next;
+        RebuildThxPresetChoices();
+        OnPropertyChanged(nameof(ThxPresetChoices));
+        OnPropertyChanged(nameof(SelectedThxPresetChoice));
+        OnPropertyChanged(nameof(ThxPresetNoResultsVisibility));
+    }
+
+    private void RebuildThxPresetChoices()
+    {
+        var presets = _thxState?.Presets;
+        _thxPresetAllChoices = presets is null
+            ? []
+            : Enumerable.Range(0, presets.Count)
+                .Select(index => new ThxPresetChoice(index, ThxPresetDisplayNames.Get(presets[index])))
+                .ToList();
+        if (string.IsNullOrWhiteSpace(_thxPresetFilter))
+        {
+            _thxPresetChoices = _thxPresetAllChoices;
+            return;
+        }
+
+        _thxPresetChoices = _thxPresetAllChoices
+            .Where(choice => ThxPresetNameComposer.Matches(
+                presets![choice.Index].Id, choice.Label, _thxPresetFilter))
+            .ToList();
     }
 
     public ObservableCollection<RazerHeadsetThxBandViewModel> ThxBands { get; } = new();

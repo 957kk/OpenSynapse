@@ -40,26 +40,17 @@ internal static class ThxPresetDisplayNames
         };
         if (key is not null) return AppStrings.Text(key);
 
-        // Exact IDs from the installed THX USB 1532/0529 catalog. Do not interpret
-        // suffixes on unknown/custom names or infer a different game's sequel number.
-        var game = preset.Id switch
+        // Game preset ids carry no display name in the installed THX metadata, so
+        // the readable name is composed from the id and finished with the format.
+        if (!ThxPresetNameComposer.TryCompose(preset.Id, out var name, out var format))
+            return preset.DisplayName;
+
+        return format switch
         {
-            "AnomalyPresident_imm" => "Anomaly President",
-            "BigWalk_imm" => "Big Walk",
-            "CallofDuty_ModernWarfare4_imm" or "CallofDuty_ModernWarfare4_cmm" => "Call of Duty: Modern Warfare 4",
-            "EndOfAbyss_imm" => "End of Abyss",
-            "GuildWars2_imm" => "Guild Wars 2",
-            "HellLetLooseVietnam_imm" or "HellLetLooseVietnam_cmm" => "Hell Let Loose: Vietnam",
-            "IronNestHeavyTurretSimulator_imm" => "Iron Nest: Heavy Turret Simulator",
-            "MARVELTokonFightingSouls_imm" => "MARVEL Tōkon: Fighting Souls",
-            "MortalShell2_imm" => "Mortal Shell 2",
-            "NoMoreRoomInHell2_imm" => "No More Room in Hell 2",
-            "STALKER2CostOfHope_imm" => "S.T.A.L.K.E.R. 2: Cost of Hope",
-            "STARWARSZeroCompany_imm" => "STAR WARS Zero Company",
-            _ => null,
+            ThxPresetFormat.Immersive => AppStrings.FormatText("ThxPresetImmersiveFormat", name),
+            ThxPresetFormat.Competitive => AppStrings.FormatText("ThxPresetCompetitiveFormat", name),
+            ThxPresetFormat.Esports => AppStrings.FormatText("ThxPresetEsportsFormat", name),
+            _ => name,
         };
-        return game is null ? preset.DisplayName : AppStrings.FormatText(
-            preset.Id.EndsWith("_cmm", StringComparison.Ordinal)
-                ? "ThxPresetCompetitiveFormat" : "ThxPresetImmersiveFormat", game);
     }
 }

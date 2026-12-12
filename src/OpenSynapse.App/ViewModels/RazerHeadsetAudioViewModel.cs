@@ -136,6 +136,7 @@ public sealed partial class RazerHeadsetAudioViewModel : INotifyPropertyChanged,
     private WindowsThxHeadsetController? _thxController;
     private string _thxErrorText = string.Empty;
     private int _thxSelectedPresetIndex;
+    private string _thxPresetFilter = string.Empty;
     private bool _thxSpatialEnabled;
     private bool _thxEqualizerEnabled;
     private double _brightness = 100;
