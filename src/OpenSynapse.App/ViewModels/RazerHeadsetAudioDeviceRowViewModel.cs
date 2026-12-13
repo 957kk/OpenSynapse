@@ -11,6 +11,7 @@ public sealed class RazerHeadsetAudioDeviceRowViewModel : INotifyPropertyChanged
     private static readonly Brush ConnectedBrush = new SolidColorBrush(Color.FromArgb(255, 68, 214, 44));
     private static readonly Brush PartialBrush = new SolidColorBrush(Color.FromArgb(255, 255, 185, 0));
     private static readonly Brush FailedBrush = new SolidColorBrush(Color.FromArgb(255, 232, 80, 80));
+    private static readonly Brush DisconnectedBrush = new SolidColorBrush(Color.FromArgb(255, 160, 160, 160));
     private string _capabilityText = AppStrings.Text("BlackSharkStatusConnected");
     private string _status = AppStrings.Text("BlackSharkStatusConnected");
     private Brush _statusBrush = ConnectedBrush;
@@ -57,6 +58,22 @@ public sealed class RazerHeadsetAudioDeviceRowViewModel : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(BatteryPercent)));
     }
 
+    internal void ClearBattery()
+    {
+        if (_batteryPercent is null) return;
+        _batteryPercent = null;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsBatteryAvailable)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(BatteryText)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(BatteryPercent)));
+    }
+
+    internal void ClearError()
+    {
+        if (string.IsNullOrEmpty(_error)) return;
+        _error = string.Empty;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Error)));
+    }
+
     internal void SetProbeResult(
         RazerHeadsetProbeState state,
         string capabilityText,
@@ -78,6 +95,8 @@ public sealed class RazerHeadsetAudioDeviceRowViewModel : INotifyPropertyChanged
         {
             RazerHeadsetProbeState.Failed =>
                 (AppStrings.Text("BlackSharkCapabilityReadFailed"), FailedBrush),
+            RazerHeadsetProbeState.Disconnected =>
+                (AppStrings.Text("TaskbarBatteryDisconnected"), DisconnectedBrush),
             RazerHeadsetProbeState.Partial =>
                 (AppStrings.Text("BlackSharkStatusPartial"), PartialBrush),
             RazerHeadsetProbeState.NotAvailable =>

@@ -17,6 +17,7 @@ public static class RazerValkyrieHeadsetProtocol
     public const byte StatusOk = 2;
     public const byte StatusResend = 1;
     public const byte StatusResendAlternate = 3;
+    public const byte StatusUnsupported = 5;
     public const int TenBandCount = 10;
     public const int EqBandsWithProfileLength = TenBandCount + 1;
 
@@ -30,6 +31,13 @@ public static class RazerValkyrieHeadsetProtocol
     public static readonly byte[] EqPresetHeader = [0x13, 0x01, 0x01];
     public static readonly byte[] SetEqPresetCommand = [0x93, 0x00, 0x01];
     public static readonly byte[] SetEqPresetHeader = [0x93, 0x01, 0x01];
+
+    // MediaTek BlackShark V2 HyperSpeed uses 0x9E/0x1E for the master EQ switch
+    // and 0x9D/0x1D for Audio Enhancement. Neither is an EQ group selector.
+    public static readonly byte[] SetMasterEqEnabledCommand = [0x9E, 0x00, 0x01];
+    public static readonly byte[] SetMasterEqEnabledHeader = [0x9E, 0x01, 0x01];
+    public static readonly byte[] SetAudioEnhancementCommand = [0x9D, 0x00, 0x01];
+    public static readonly byte[] SetAudioEnhancementHeader = [0x9D, 0x01, 0x01];
 
     // The shared equalizer helpers send the profile-prefixed tuple: a one-byte
     // selector on read and the selector plus ten bands on write. The bare tuple is
@@ -93,6 +101,12 @@ public static class RazerValkyrieHeadsetProtocol
 
     public static byte[] CreateSetEqPreset(byte preset) =>
         CreateRequest(SetEqPresetCommand, [preset]);
+
+    public static byte[] CreateSetMasterEqEnabled(bool enabled) =>
+        CreateRequest(SetMasterEqEnabledCommand, [enabled ? (byte)1 : (byte)0]);
+
+    public static byte[] CreateSetAudioEnhancement(bool enabled) =>
+        CreateRequest(SetAudioEnhancementCommand, [enabled ? (byte)1 : (byte)0]);
 
     public static byte[] CreateGetEqBands(bool withProfile) =>
         withProfile

@@ -54,6 +54,7 @@ public sealed partial class UsbAccessoriesWorkspace : INotifyPropertyChanged, IA
         new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (RazerHeadsetAudioConnection Connection, bool? Connected)>
         _headsetPowerConnections = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, int> _headsetPowerMisses = new(StringComparer.OrdinalIgnoreCase);
     private readonly SemaphoreSlim _headsetRefreshGate = new(1, 1);
     private RazerHeadsetAudioConnection[] _headsetConnections = [];
     private long _lastHeadsetPowerCheck;
@@ -154,17 +155,19 @@ public sealed partial class UsbAccessoriesWorkspace : INotifyPropertyChanged, IA
                 {
                     var connected = await TryReadHeadsetPowerAsync(connection, cancellationToken);
                     _headsetPowerConnections[connection.DevicePath] = (connection, connected);
+                    if (connected != true) ClearHeadsetAccessoryError(connection);
                     if (connected == false)
                     {
-                        await RemoveHeadsetAsync(connection);
+                        await MarkHeadsetDisconnectedAsync(connection);
                         continue;
                     }
+                    await UpsertHeadsetAsync(connection, cancellationToken, forceProbe: connected == true);
                 }
                 else
                 {
                     _headsetPowerConnections.Remove(connection.DevicePath);
+                    await UpsertHeadsetAsync(connection, cancellationToken);
                 }
-                await UpsertHeadsetAsync(connection, cancellationToken);
             }
             catch (Exception exception) when (IsExpectedRuntimeException(exception))
             {
@@ -174,7 +177,10 @@ public sealed partial class UsbAccessoriesWorkspace : INotifyPropertyChanged, IA
         }
     }
 
-    private async Task UpsertHeadsetAsync(RazerHeadsetAudioConnection connection, CancellationToken cancellationToken)
+    private async Task UpsertHeadsetAsync(
+        RazerHeadsetAudioConnection connection,
+        CancellationToken cancellationToken,
+        bool forceProbe = false)
     {
         if (_headsetsDisposed) return;
         var row = HeadsetAudioDevices.FirstOrDefault(item =>
@@ -200,6 +206,10 @@ public sealed partial class UsbAccessoriesWorkspace : INotifyPropertyChanged, IA
             _refreshDeviceUi?.Invoke();
         }
         else if (row.ProbeState is RazerHeadsetProbeState.Ready or RazerHeadsetProbeState.Partial)
+        {
+            return;
+        }
+        else if (row.ProbeState == RazerHeadsetProbeState.Disconnected && !forceProbe)
         {
             return;
         }
@@ -265,12 +275,73 @@ public sealed partial class UsbAccessoriesWorkspace : INotifyPropertyChanged, IA
             var probe = session.ViewModel;
             row.SetProbeResult(
                 probe.ProbeState, probe.CapabilityText, probe.ErrorText, probe.BatteryPercent);
+            if (probe.ProbeState == RazerHeadsetProbeState.Disconnected)
+            {
+                // The previous read error is no longer an accessory fault: the
+                // receiver is present and the headset is simply switched off.
+                ForgetAccessoryDiagnostic?.Invoke("headset-audio:" + connection.DevicePath);
+            }
         }
+    }
+
+    private async Task MarkHeadsetDisconnectedAsync(RazerHeadsetAudioConnection connection)
+    {
+        if (_headsetsDisposed) return;
+        var row = HeadsetAudioDevices.FirstOrDefault(item =>
+            StringComparer.OrdinalIgnoreCase.Equals(item.Connection.DevicePath, connection.DevicePath));
+        if (row is null || row.ProbeState == RazerHeadsetProbeState.Disconnected) return;
+        if (!_headsetSessions.TryGetValue(connection.DevicePath, out var session)) return;
+
+        await session.RunAsync((vm, _) =>
+        {
+            vm.MarkDisconnected();
+            return Task.CompletedTask;
+        }, CancellationToken.None).ConfigureAwait(true);
+        row.ClearBattery();
+        row.SetProbeResult(
+            RazerHeadsetProbeState.Disconnected,
+            session.ViewModel.CapabilityText,
+            string.Empty);
+        ForgetAccessoryDiagnostic?.Invoke("headset-audio:" + connection.DevicePath);
+        _refreshDeviceUi?.Invoke();
+    }
+
+    private void TrackHeadsetPowerSample(string path, bool? connected)
+    {
+        if (connected is null)
+        {
+            _headsetPowerMisses[path] = _headsetPowerMisses.GetValueOrDefault(path) + 1;
+        }
+        else
+        {
+            _headsetPowerMisses.Remove(path);
+        }
+    }
+
+    private void ClearHeadsetAccessoryError(RazerHeadsetAudioConnection connection)
+    {
+        var row = HeadsetAudioDevices.FirstOrDefault(item =>
+            StringComparer.OrdinalIgnoreCase.Equals(item.Connection.DevicePath, connection.DevicePath));
+        if (row is null || string.IsNullOrWhiteSpace(row.Error)) return;
+        // The radio link is missing, so a transport error from the previous probe
+        // is not a separate accessory fault. Keep the banner quiet until it reconnects.
+        row.ClearError();
+        ForgetAccessoryDiagnostic?.Invoke("headset-audio:" + connection.DevicePath);
+    }
+
+    private bool ShouldMarkHeadsetDisconnected(RazerHeadsetAudioConnection connection)
+    {
+        if (!connection.SupportsWirelessPowerSignal) return false;
+        if (_headsetPowerMisses.GetValueOrDefault(connection.DevicePath) < 2) return false;
+        var row = HeadsetAudioDevices.FirstOrDefault(item =>
+            StringComparer.OrdinalIgnoreCase.Equals(item.Connection.DevicePath, connection.DevicePath));
+        return row is not null && row.ProbeState != RazerHeadsetProbeState.Disconnected;
     }
 
     private async Task RemoveHeadsetAsync(RazerHeadsetAudioConnection connection)
     {
         _carolMaintenanceAt.Remove(connection.DevicePath);
+        _headsetPowerMisses.Remove(connection.DevicePath);
         if (_linkSessions.Remove(connection.DevicePath, out var linkSession))
         {
             await linkSession.DisposeAsync().ConfigureAwait(true);
@@ -300,6 +371,9 @@ public sealed partial class UsbAccessoriesWorkspace : INotifyPropertyChanged, IA
         // The audio switch needs a faster sample than the device page: off is
         // confirmed by two samples, so the poll interval is the whole budget.
         var interval = _audioSwitchEnabled?.Invoke() == true ? 500 : 5000;
+        // A powered-off headset keeps timing out on every radio sample. Poll it on
+        // the slow cadence so a reconnect is still detected without log churn.
+        if (SelectedHeadsetAudio is { IsDisconnected: true }) interval = 5000;
         if (Environment.TickCount64 - _lastHeadsetPowerCheck < interval) return;
         if (SelectedHeadsetAudio is { IsBusy: true }) return;
         if (!await _headsetRefreshGate.WaitAsync(0, cancellationToken)) return;
@@ -315,15 +389,31 @@ public sealed partial class UsbAccessoriesWorkspace : INotifyPropertyChanged, IA
                     // missing answer is the off state the taskbar strip must gray out.
                     _headsetPowerConnections[connection.DevicePath] = (connection, connected);
                     HeadsetPowerObserved?.Invoke(connection, connected);
-                    if (connected is null) continue;
+                    TrackHeadsetPowerSample(connection.DevicePath, connected);
+                    if (connected != true) ClearHeadsetAccessoryError(connection);
+                    if (connected is null)
+                    {
+                        if (ShouldMarkHeadsetDisconnected(connection))
+                        {
+                            await MarkHeadsetDisconnectedAsync(connection);
+                        }
+                        continue;
+                    }
                     if (connected == false)
                     {
-                        await RemoveHeadsetAsync(connection);
+                        await MarkHeadsetDisconnectedAsync(connection);
                     }
                     else if (previous != true)
                     {
                         await _razerHid.ResetSpecialLightingSessionAsync(connection.DevicePath, cancellationToken);
-                        await UpsertHeadsetAsync(connection, cancellationToken);
+                        await UpsertHeadsetAsync(connection, cancellationToken, forceProbe: true);
+                    }
+                    else if (_headsetSessions.TryGetValue(connection.DevicePath, out var session) &&
+                             session.ViewModel.IsDisconnected)
+                    {
+                        // The radio answered again but the row still shows the old
+                        // disconnect; probe once so the page can recover.
+                        await UpsertHeadsetAsync(connection, cancellationToken, forceProbe: true);
                     }
                     if (connected == true) await MaintainCarolPowerAsync(connection, cancellationToken);
                 }

@@ -166,10 +166,13 @@ public sealed class ConnectedDeviceRowViewModel : INotifyPropertyChanged
         Source = source;
         Name = source.Name;
         Identity = source.Identity;
-        Access = AppStrings.Text("Text_5965520A");
+        Access = source.ProbeState == RazerHeadsetProbeState.Disconnected
+            ? AppStrings.Text("BlackSharkStatusReceiverOnly")
+            : AppStrings.Text("Text_5965520A");
         IconGlyph = source.IconGlyph;
         Category = source.HardwareCategory;
-        IsReady = string.IsNullOrEmpty(source.Error);
+        IsReady = source.ProbeState != RazerHeadsetProbeState.Disconnected &&
+            string.IsNullOrEmpty(source.Error);
         IsVisible = true;
     }
 

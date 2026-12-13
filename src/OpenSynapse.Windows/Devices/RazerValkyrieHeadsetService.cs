@@ -27,6 +27,8 @@ public sealed partial class RazerValkyrieHeadsetService : IAsyncDisposable
     private readonly bool _usesRollingTransaction;
     private int _transactionCounter;
 
+    private bool UsesMediaTekEqRouting => UsesMediaTekEqPipeline(_productId);
+
     public RazerValkyrieHeadsetService(
         ushort productId,
         string devicePath,
@@ -61,6 +63,13 @@ public sealed partial class RazerValkyrieHeadsetService : IAsyncDisposable
     public static bool IsSupported(ushort productId) => productId is
         0x0579 or 0x057A or 0x0A4E or 0x0A51 or 0x0A55 or 0x0A58 or 0x101E or 0x101F or
         0x0567 or 0x0568 or 0x056B or 0x056C or 0x0574 or 0x0587 or 0x0588 or
+        BlackSharkV3ProProtocol.HyperSpeedWirelessProductId or
+        BlackSharkV3ProProtocol.HyperSpeedUsbProductId;
+
+    // BlackShark V2 HyperSpeed (0565 dongle / 056E wired) is a MediaTek headset.
+    // Its 0x1D command is Audio Enhancement, not an Odessa EQ group, so the
+    // group read/restore path must be skipped entirely.
+    public static bool UsesMediaTekEqPipeline(ushort productId) => productId is
         BlackSharkV3ProProtocol.HyperSpeedWirelessProductId or
         BlackSharkV3ProProtocol.HyperSpeedUsbProductId;
 
@@ -338,6 +347,21 @@ public sealed partial class RazerValkyrieHeadsetService : IAsyncDisposable
             actual => actual.SequenceEqual(requested),
             "EQ bands",
             cancellationToken).ConfigureAwait(false);
+
+        // MediaTek latches a newly written curve into the live DSP only when the
+        // preset is selected again after 0x95.
+        if (UsesMediaTekEqRouting)
+        {
+            var preset = RazerValkyrieHeadsetProtocol.ReadEqPreset(await QueryAsync(
+                RazerValkyrieHeadsetProtocol.CreateGetEqPreset(),
+                RazerValkyrieHeadsetProtocol.EqPresetHeader,
+                "read EQ preset for latch", cancellationToken).ConfigureAwait(false));
+            await QueryAsync(
+                RazerValkyrieHeadsetProtocol.CreateSetEqPreset(preset),
+                RazerValkyrieHeadsetProtocol.SetEqPresetHeader,
+                "latch EQ preset", cancellationToken).ConfigureAwait(false);
+            _diagnostic?.Invoke($"{_profile} EQ preset 0x{preset:X2} re-latched");
+        }
     }
 
     public async Task SetMicBandsAsync(
@@ -503,8 +527,8 @@ public sealed partial class RazerValkyrieHeadsetService : IAsyncDisposable
                 continue;
             }
 
-            throw new InvalidDataException(
-                $"AudioValkyrie {label} failed with status {status}.");
+            throw new RazerValkyrieStatusException(
+                status, $"AudioValkyrie {label} failed with status {status}.");
         }
 
         throw new InvalidOperationException(
@@ -519,4 +543,10 @@ public sealed partial class RazerValkyrieHeadsetService : IAsyncDisposable
     {
         await _transport.DisposeAsync().ConfigureAwait(false);
     }
+}
+
+internal sealed class RazerValkyrieStatusException(byte status, string message)
+    : IOException(message)
+{
+    public byte Status { get; } = status;
 }

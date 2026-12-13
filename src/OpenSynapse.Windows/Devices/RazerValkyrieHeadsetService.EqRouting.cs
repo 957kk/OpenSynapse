@@ -25,22 +25,40 @@ public sealed partial class RazerValkyrieHeadsetService
 
     private async Task<RazerValkyrieEqSelection?> ReadEqSelectionCoreAsync(CancellationToken token)
     {
-        if (_profile != HeadsetProfile.OdessaT2Wireless) return null;
-        var group = (await QueryAsync(
-            RazerValkyrieHeadsetProtocol.CreateRequest([0x1D, 0, 0]), [0x1D, 1, 1],
-            "read EQ group", token).ConfigureAwait(false))[0];
-        var preset = RazerValkyrieHeadsetProtocol.ReadEqPreset(await QueryAsync(
-            RazerValkyrieHeadsetProtocol.CreateGetEqPreset(), RazerValkyrieHeadsetProtocol.EqPresetHeader,
-            "snapshot EQ selection", token).ConfigureAwait(false));
-        var enabled = (await QueryAsync(
-            RazerValkyrieHeadsetProtocol.CreateRequest([0x1E, 0, 0]), [0x1E, 1, 1],
-            "read hardware EQ enabled", token).ConfigureAwait(false))[0] == 1;
-        return new(group, preset, enabled);
+        if (_profile != HeadsetProfile.OdessaT2Wireless || UsesMediaTekEqRouting) return null;
+        try
+        {
+            var group = (await QueryAsync(
+                RazerValkyrieHeadsetProtocol.CreateRequest([0x1D, 0, 0]), [0x1D, 1, 1],
+                "read EQ group", token).ConfigureAwait(false))[0];
+            var preset = RazerValkyrieHeadsetProtocol.ReadEqPreset(await QueryAsync(
+                RazerValkyrieHeadsetProtocol.CreateGetEqPreset(), RazerValkyrieHeadsetProtocol.EqPresetHeader,
+                "snapshot EQ selection", token).ConfigureAwait(false));
+            var enabled = (await QueryAsync(
+                RazerValkyrieHeadsetProtocol.CreateRequest([0x1E, 0, 0]), [0x1E, 1, 1],
+                "read hardware EQ enabled", token).ConfigureAwait(false))[0] == 1;
+            return new(group, preset, enabled);
+        }
+        catch (RazerValkyrieStatusException exception) when (
+            exception.Status == RazerValkyrieHeadsetProtocol.StatusUnsupported)
+        {
+            // Some Odessa firmware variants hide the group switch. Treat it as
+            // "no routing" instead of failing the whole EQ operation.
+            _diagnostic?.Invoke($"{_profile} EQ group unsupported; skipping EQ routing.");
+            return null;
+        }
     }
 
     private async Task ExecuteRoutedEqCoreAsync(
         Func<CancellationToken, Task> operation, CancellationToken token)
     {
+        if (UsesMediaTekEqRouting)
+        {
+            await PrepareMediaTekEqAsync(token).ConfigureAwait(false);
+            await operation(token).ConfigureAwait(false);
+            return;
+        }
+
         var previous = await ReadEqSelectionCoreAsync(token).ConfigureAwait(false);
         if (previous is null)
         {
@@ -59,6 +77,30 @@ public sealed partial class RazerValkyrieHeadsetService
             if (await RestoreEqSelectionCoreAsync(previous).ConfigureAwait(false) is { } error)
                 throw new InvalidOperationException($"EQ edit failed: {original.Message}. Restore failed: {error}", original);
             throw;
+        }
+    }
+
+    private async Task PrepareMediaTekEqAsync(CancellationToken token)
+    {
+        // 0565/056E store custom curves but only apply them when the master EQ
+        // switch is on. Audio Enhancement must stay off, otherwise the firmware
+        // adds its boomy expander on top of the curve.
+        await QueryAsync(
+            RazerValkyrieHeadsetProtocol.CreateSetMasterEqEnabled(true),
+            RazerValkyrieHeadsetProtocol.SetMasterEqEnabledHeader,
+            "enable master EQ", token).ConfigureAwait(false);
+        try
+        {
+            await QueryAsync(
+                RazerValkyrieHeadsetProtocol.CreateSetAudioEnhancement(false),
+                RazerValkyrieHeadsetProtocol.SetAudioEnhancementHeader,
+                "disable audio enhancement", token).ConfigureAwait(false);
+        }
+        catch (RazerValkyrieStatusException exception) when (
+            exception.Status == RazerValkyrieHeadsetProtocol.StatusUnsupported)
+        {
+            _diagnostic?.Invoke(
+                $"{_profile} audio enhancement control unsupported; continuing with master EQ.");
         }
     }
 

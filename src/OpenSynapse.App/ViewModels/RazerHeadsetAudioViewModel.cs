@@ -252,6 +252,7 @@ public sealed partial class RazerHeadsetAudioViewModel : INotifyPropertyChanged,
     internal async Task RefreshBatteryStateAsync(CancellationToken cancellationToken = default)
     {
         if (IsBusy ||
+            IsDisconnected ||
             DateTimeOffset.UtcNow - _lastBatteryRefresh < BatteryRefreshInterval)
         {
             return;
@@ -262,6 +263,40 @@ public sealed partial class RazerHeadsetAudioViewModel : INotifyPropertyChanged,
             .TryReadBatteryPercentAsync(_connection, _diagnostic, cancellationToken), cancellationToken);
         ApplyBatteryPercent(percent);
     }
+
+    /// <summary>
+    /// A wireless receiver can stay enumerated after the headset powers off. Keep
+    /// the last capability layout so the section tabs stay put, but disable edits
+    /// and show the ordinary "not connected" state instead of a read failure.
+    /// </summary>
+    internal void MarkDisconnected()
+    {
+        OperationStatusText = string.Empty;
+        ErrorText = string.Empty;
+        ApplyBatteryPercent(null);
+        _lastBatteryRefresh = DateTimeOffset.UtcNow;
+        SetProbeState(RazerHeadsetProbeState.Disconnected);
+    }
+
+    private bool IsWirelessDisconnect(IReadOnlyList<string> errors) =>
+        _connection.SupportsWirelessPowerSignal &&
+        errors.Count > 0 &&
+        errors.All(IsDisconnectMessage);
+
+    private bool IsWirelessDisconnect(string message) =>
+        _connection.SupportsWirelessPowerSignal && IsDisconnectMessage(message);
+
+    private static bool IsDisconnectMessage(string message) =>
+        message.Contains("no matching response", StringComparison.OrdinalIgnoreCase) ||
+        message.Contains("timed out", StringComparison.OrdinalIgnoreCase) ||
+        message.Contains("timeout", StringComparison.OrdinalIgnoreCase) ||
+        message.Contains("not connected", StringComparison.OrdinalIgnoreCase) ||
+        message.Contains("not found", StringComparison.OrdinalIgnoreCase) ||
+        message.Contains("cannot find", StringComparison.OrdinalIgnoreCase) ||
+        message.Contains("not ready", StringComparison.OrdinalIgnoreCase) ||
+        message.Contains("no such device", StringComparison.OrdinalIgnoreCase) ||
+        message.Contains("0x00000002", StringComparison.OrdinalIgnoreCase) ||
+        message.Contains("0x490", StringComparison.OrdinalIgnoreCase);
 
     public async Task LoadAsync(CancellationToken cancellationToken = default)
     {
@@ -308,7 +343,6 @@ public sealed partial class RazerHeadsetAudioViewModel : INotifyPropertyChanged,
 
         if (!BeginOperation()) return;
         SetProbeState(RazerHeadsetProbeState.Probing);
-        ClearCapabilityFlags();
         try
         {
             Task<RazerHeadsetAudioState> ReadStateOnceAsync() => _connection.Transport switch
@@ -334,13 +368,21 @@ public sealed partial class RazerHeadsetAudioViewModel : INotifyPropertyChanged,
                 await Task.Delay(250, cancellationToken);
                 state = await ReadStateOnceAsync();
             }
+
+            var hasAnyValue = HasAnyValue(state);
+            if (!hasAnyValue && IsWirelessDisconnect(state.Errors))
+            {
+                MarkDisconnected();
+                return;
+            }
+
+            ClearCapabilityFlags();
             ApplyState(state);
             if (state.BatteryPercent is not null)
             {
                 _lastBatteryRefresh = DateTimeOffset.UtcNow;
             }
 
-            var hasAnyValue = HasAnyValue(state);
             // A probe that failed while the rest of the device answered is a missing
             // read-back, not a dead device: the capability list already marks that item.
             ErrorText = state.Errors.Count > 0 && !hasAnyValue
@@ -382,6 +424,11 @@ public sealed partial class RazerHeadsetAudioViewModel : INotifyPropertyChanged,
         catch (Exception exception) when (IsExpectedException(exception))
         {
             _diagnostic?.Invoke($"headset read failed: {exception.Message}");
+            if (IsWirelessDisconnect(exception.Message))
+            {
+                MarkDisconnected();
+                return;
+            }
             ErrorText = LocalizeHeadsetReadFailure(exception.Message);
             SetProbeState(RazerHeadsetProbeState.Failed);
         }

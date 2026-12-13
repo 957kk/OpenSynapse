@@ -10,6 +10,7 @@ public enum RazerHeadsetProbeState
     Ready,
     Partial,
     Failed,
+    Disconnected,
     NotAvailable,
     ControlInterfaceMissing,
 }
@@ -317,6 +318,7 @@ public sealed partial class RazerHeadsetAudioViewModel
     private bool _hasEqPreset;
 
     public RazerHeadsetProbeState ProbeState => _probeState;
+    internal bool IsDisconnected => _probeState == RazerHeadsetProbeState.Disconnected;
     public bool HasCapabilityProbe => _probeState is RazerHeadsetProbeState.Ready or RazerHeadsetProbeState.Partial;
     public int ProtocolTotalCount => IsSeirenMini ? 3 : IsRipsaw ? 8 : SupportedCapabilities.Length;
     public int ProtocolAvailableCount => IsSeirenMini ? _seirenMiniState is not null ? 3 : _hasMicMuted ? 1 : 0 : IsRipsaw
@@ -327,6 +329,7 @@ public sealed partial class RazerHeadsetAudioViewModel
     {
         RazerHeadsetProbeState.Probing => AppStrings.Text("BlackSharkCapabilityReading"),
         RazerHeadsetProbeState.Failed => AppStrings.Text("BlackSharkCapabilityReadFailed"),
+        RazerHeadsetProbeState.Disconnected => AppStrings.Text("BlackSharkStatusReceiverOnly"),
         RazerHeadsetProbeState.NotAvailable => AppStrings.Text("BlackSharkComponentRequired"),
         RazerHeadsetProbeState.ControlInterfaceMissing =>
             AppStrings.Text("RazerHeadsetControlInterfaceMissing"),
@@ -486,6 +489,10 @@ public sealed partial class RazerHeadsetAudioViewModel
         OnPropertyChanged(nameof(ProtocolAvailableCount));
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(CanEdit));
+        OnPropertyChanged(nameof(CanApplyThx));
+        OnPropertyChanged(nameof(ThxStatusText));
+        OnPropertyChanged(nameof(ThxControlsVisibility));
+        NotifyThxEnhancementAvailability();
         OnPropertyChanged(nameof(CanEditSpatialMode));
         OnPropertyChanged(nameof(CanRefresh));
         OnPropertyChanged(nameof(CanApplyLighting));

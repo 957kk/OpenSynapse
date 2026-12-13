@@ -55,6 +55,7 @@
                             <DropDownButton x:Name="ThxPresetButton"
                                             HorizontalAlignment="Stretch"
                                             HorizontalContentAlignment="Left"
+                                            IsEnabled="{Binding CanApplyThx}"
                                             AutomationProperties.AutomationId="ThxPresetButton">
                               <DropDownButton.Content>
                                 <TextBlock Text="{Binding ThxPresetSelectedLabel}" TextTrimming="CharacterEllipsis" />
@@ -89,7 +90,7 @@
                                       ItemsSource="{Binding ThxPresetAllChoices}"
                                       SelectedItem="{Binding SelectedThxPresetChoice, Mode=TwoWay}"
                                       DisplayMemberPath="Label"
-                                      IsEnabled="{Binding CanApplyThxEqualizer}" />
+                                      IsEnabled="{Binding CanApplyThx}" />
                           </StackPanel>
                         </Grid>
                         <StackPanel Spacing="4" Visibility="{Binding ThxS3BaselineVisibility}">

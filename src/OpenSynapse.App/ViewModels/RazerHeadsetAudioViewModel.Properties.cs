@@ -65,10 +65,12 @@ public sealed partial class RazerHeadsetAudioViewModel
         NeedsThxInstall &&
         !_thxStatus.RebootRequired;
 
-    public string ThxStatusText => !string.IsNullOrEmpty(_thxErrorText)
-        ? _thxErrorText
-        : _thxStatus.ErrorCode switch
-        {
+    public string ThxStatusText => IsDisconnected
+        ? AppStrings.Text("BlackSharkStatusReceiverOnly")
+        : !string.IsNullOrEmpty(_thxErrorText)
+            ? _thxErrorText
+            : _thxStatus.ErrorCode switch
+            {
             "ThxServiceMissing" => AppStrings.Text("RazerHeadsetThxServiceMissing"),
             "ThxServiceBroken" => AppStrings.Text("RazerHeadsetThxServiceBroken"),
             "ThxServiceStopped" => AppStrings.Text("RazerHeadsetThxServiceMissing"),
@@ -95,6 +97,7 @@ public sealed partial class RazerHeadsetAudioViewModel
         };
 
     public Visibility ThxControlsVisibility =>
+        _thxState is not null &&
         _thxStatus.Availability == ThxHeadsetAvailability.Available
             ? Visibility.Visible
             : Visibility.Collapsed;
@@ -103,7 +106,7 @@ public sealed partial class RazerHeadsetAudioViewModel
     public Visibility ThxS3BaselineVisibility =>
         SupportsS3Baseline(_connection.ProductId) ? Visibility.Visible : Visibility.Collapsed;
 
-    public bool CanApplyThx => !IsBusy && _thxState is not null &&
+    public bool CanApplyThx => !IsBusy && CanEdit && _thxState is not null &&
         _thxStatus.Availability == ThxHeadsetAvailability.Available;
 
     public bool CanApplyThxEqualizer => CanApplyThx && _thxState?.SelectedPresetId is not null;
@@ -163,7 +166,7 @@ public sealed partial class RazerHeadsetAudioViewModel
     /// <summary>Label on the visible preset button; the hidden ComboBox drives apply.</summary>
     public string ThxPresetSelectedLabel =>
         SelectedThxPresetChoice?.Label ??
-        AppStrings.Text("RazerHeadsetThxPresetLabel.PlaceholderText");
+        AppStrings.Text("RazerHeadsetThxPresetLabel/PlaceholderText");
 
     internal void ApplyThxPresetFilter(string? filter)
     {
@@ -267,6 +270,7 @@ public sealed partial class RazerHeadsetAudioViewModel
         RazerHeadsetProbeState.Probing => AppStrings.Text("BlackSharkCapabilityReading"),
         RazerHeadsetProbeState.Partial => AppStrings.Text("BlackSharkStatusPartial"),
         RazerHeadsetProbeState.Failed => AppStrings.Text("BlackSharkCapabilityReadFailed"),
+        RazerHeadsetProbeState.Disconnected => AppStrings.Text("BlackSharkStatusReceiverOnly"),
         RazerHeadsetProbeState.NotAvailable => AppStrings.Text("BlackSharkComponentRequired"),
         RazerHeadsetProbeState.ControlInterfaceMissing =>
             AppStrings.Text("RazerHeadsetControlInterfaceMissing"),
